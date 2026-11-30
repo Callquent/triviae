@@ -10,6 +10,33 @@ on:
 permissions:
   contents: write
 jobs:
+  # Installeur Windows (Triviae-Setup.exe) : fabriqué sous Windows avec Inno Setup
+  installeur:
+    needs: paquets
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: paquets
+          path: paquets
+      - name: Installeur
+        shell: pwsh
+        run: |
+          Expand-Archive -Path paquets/Triviae-complet.zip -DestinationPath build/dist/complet
+          $v = "${{ github.ref_name }}" -replace '^v',''
+          if (-not ($v -match '^\d+(\.\d+)*$')) { $v = "1.0.0" }
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" "/DSourceDir=$PWD\build\dist\complet\Triviae" tools\windows\triviae.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installeur
+          path: build/dist/Triviae-Setup.exe
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/dist/Triviae-Setup.exe
   paquets:
     runs-on: ubuntu-latest
     steps:
@@ -20,6 +47,8 @@ jobs:
       - name: Dépendances du hub
         run: cd hub && npm ci
       - name: Fabrication des paquets
+        env:
+          VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
         run: bash scripts/package-all.sh
       - uses: actions/upload-artifact@v4
         with:
@@ -28,11 +57,13 @@ jobs:
             build/dist/Triviae.zip
             build/dist/Triviae-complet.zip
             build/dist/Triviae-ubuntu.tar.gz
+            build/dist/*.deb
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: |
+            build/dist/*.deb
             build/dist/Triviae.zip
             build/dist/Triviae-complet.zip
             build/dist/Triviae-ubuntu.tar.gz

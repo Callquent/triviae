@@ -123,7 +123,7 @@ async function shutdown() {
 
 async function main() {
   // Console Windows : passe en UTF-8 pour que les accents s'affichent correctement.
-  if (isWin) spawnSync("cmd.exe", ["/c", "chcp 65001 >nul"], { stdio: "inherit", windowsHide: false });
+  if (isWin && process.stdout.isTTY) spawnSync("cmd.exe", ["/c", "chcp 65001 >nul"], { stdio: "inherit", windowsHide: false });
   fs.mkdirSync(DATA, { recursive: true });
   server = gateway.create({ onQuit: shutdown, getPort: () => actualPort });
   makeMux();
@@ -148,6 +148,7 @@ async function main() {
   if (!mux.listening) throw new Error(`Aucun port libre entre ${HUB_PORT} et ${HUB_PORT + 9}.`);
 
   if (!datadir.check()) console.log("\n  Dossier de données inaccessible : " + datadir.getProblem() + "\n");
+  require("./tray").start(actualPort, !silent);
   apps.setHubPort(actualPort);
   apps.scan();
   sync.startDiscovery(actualPort);

@@ -19,13 +19,27 @@ if (!process.env.MA_DATA) {
   } catch {}
 }
 
+// Programme installé dans un dossier en lecture seule (paquet .deb dans /opt) : les applications vont chez l'utilisateur.
+function writable(dir) {
+  try {
+    fs.accessSync(dir, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+const APPS_DIR = process.env.MA_APPS || (writable(path.join(ROOT, "apps")) ? path.join(ROOT, "apps") : path.join(DATA, "apps"));
+try {
+  fs.mkdirSync(APPS_DIR, { recursive: true });
+} catch {}
+
 const runtimeFile = path.join(ROOT, "runtime", isWin ? "node.exe" : "node");
 
 module.exports = {
   isWin,
   ROOT,
   DATA,
-  APPS_DIR: path.join(ROOT, "apps"),
+  APPS_DIR,
   ASSETS: path.join(ROOT, "hub", "assets"),
   WATCHDOG: path.join(ROOT, "hub", "watchdog.js"),
   LOGS: path.join(DATA, "logs"),

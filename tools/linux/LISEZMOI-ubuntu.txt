@@ -1,11 +1,19 @@
-MAPETITEBOÎTE (Ubuntu)
-=========================
+TRIVIAE (Ubuntu)
+================
 Une plateforme pour faire tourner vos applications Next.js sur ce PC et les utiliser depuis votre téléphone
 (par le Wi-Fi de la maison), par exemple pour envoyer des photos, et les garder synchronisées avec un autre PC
 (Windows ou Ubuntu).
 
-DÉMARRER
---------
+INSTALLATION RECOMMANDÉE : le paquet triviae_*.deb
+--------------------------------------------------
+Double-clic sur le fichier .deb (ouvert par « Logiciels »), puis « Installer ». Ou dans un terminal :
+       sudo apt install ./triviae_*.deb
+Node.js est inclus : rien d'autre à installer, pas de connexion Internet nécessaire. Triviae apparaît dans le menu
+des applications ; on le lance comme n'importe quelle application. Pour arrêter : page d'accueil, Réglages > Quitter.
+Désinstaller : sudo apt remove triviae (vos données, dans ~/.local/share/Triviae, sont conservées).
+
+SANS INSTALLER : l'archive .tar.gz
+----------------------------------
 1. Décompressez l'archive où vous voulez (par exemple dans votre dossier personnel) :
        tar xzf Triviae-ubuntu.tar.gz
 2. Ouvrez un terminal dans le dossier Triviae et lancez :

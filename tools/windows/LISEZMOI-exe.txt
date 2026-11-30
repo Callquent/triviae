@@ -1,5 +1,5 @@
-MAPETITEBOÎTE
-================
+TRIVIAE
+=======
 Une plateforme pour faire tourner vos applications Next.js sur ce PC Windows et les utiliser
 depuis votre téléphone (par le Wi-Fi de la maison), par exemple pour envoyer des photos.
 Rien à installer à côté : Node.js est déjà inclus.
@@ -10,7 +10,8 @@ DÉMARRER
 2. Double-cliquez sur Triviae.exe.
    - Si Windows affiche « Windows a protégé votre ordinateur » : cliquez « Informations
      complémentaires » puis « Exécuter quand même » (le programme n'est pas signé, c'est normal).
-   - Une fenêtre noire s'ouvre : c'est le programme. Laissez-la ouverte. La fermer arrête tout.
+   - Aucune fenêtre noire : Triviae tourne en arrière-plan. Son icône apparaît près de l'horloge
+     (cliquez sur ^ si elle est cachée). Double-clic = ouvrir ; clic droit = « Quitter Triviae ».
    - Au premier lancement, Windows demande une autorisation d'administrateur : acceptez.
      Elle sert uniquement à laisser le téléphone se connecter au PC (pare-feu, réseaux privés).
    - Un raccourci « Triviae » est créé sur le Bureau.

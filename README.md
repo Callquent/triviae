@@ -2,6 +2,17 @@
 
 Hub Node qui héberge plusieurs applications Next.js ou Nuxt sur un PC (Windows ou Ubuntu) et les rend utilisables depuis le téléphone.
 
+## Ce que reçoivent les utilisateurs
+
+- **Windows** : `Triviae-Setup.exe` (installeur Inno Setup, `tools/windows/triviae.iss`) : installation dans le profil de
+  l'utilisateur, sans mot de passe administrateur, raccourcis Menu Démarrer et Bureau, démarrage avec Windows en option,
+  désinstallation par « Applications et fonctionnalités ». `Triviae.exe` n'ouvre aucune fenêtre noire (sous-système
+  fenêtré, `hub/make-gui.py`) ; une icône de zone de notification (`hub/src/tray.js`) permet d'ouvrir et de quitter.
+  Fabriqué par GitHub Actions (job `installeur`, il faut Windows).
+- **Ubuntu / Debian** : `triviae_<version>_amd64.deb` (`scripts/package-deb.sh`) : Node inclus, entrée de menu, icône ;
+  les applications ajoutées vont dans `~/.local/share/Triviae/apps` (le programme est en lecture seule dans `/opt`).
+- Archives `Triviae-complet.zip`, `Triviae.zip` et `Triviae-ubuntu.tar.gz` : versions sans installation.
+
 ## Structure
 
 - `hub/` : le code du hub
@@ -17,7 +28,8 @@ Hub Node qui héberge plusieurs applications Next.js ou Nuxt sur un PC (Windows 
   - `assemble.sh <sortie> <linux|win> [node]` : assemble le dossier de l'application (hub empaqueté)
   - `package-win.sh` : `build/dist/Triviae-complet.zip` et `build/dist/Triviae.zip`
   - `package-linux.sh` : `build/dist/Triviae-ubuntu.tar.gz`
-  - `package-all.sh` : les trois
+  - `package-deb.sh` : `build/dist/triviae_<version>_amd64.deb`
+  - `package-all.sh` : tous les paquets
   - `make-exe.sh` : exécutable de démarrage
 - `build/` : tout ce qui est généré (ignoré par git) — `dist/` (paquets), `cache/` (Node pour Windows), `dist-linux/` (dossier d'essai)
 

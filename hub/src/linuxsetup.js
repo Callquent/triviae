@@ -71,6 +71,7 @@ function ensureShortcut(force) {
     migrateLegacy();
     state.update({ legacyTriviae: true });
   }
+  if (process.env.MA_PACKAGED && !force) return true; // paquet .deb : l'entrée de menu est déjà installée
   if (state.read().shortcut && !force) return true;
   try {
     write(APP_ENTRY, entry());
