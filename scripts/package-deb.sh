@@ -5,6 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION=${VERSION:-$(node -p "require('./hub/package.json').version")}
 VERSION=${VERSION#v}
+REV=${REV:-$(date +%y%m%d%H%M)}   # révision : chaque fabrication peut s'installer par-dessus la précédente
 NODE_VER=22.23.4
 mkdir -p build/cache
 NODE_BIN=build/cache/pkglinux/package/bin/node
@@ -17,10 +18,17 @@ rmdir "$PKG/opt/triviae/apps" 2>/dev/null || true   # les applications vont dans
 mkdir -p "$PKG/opt/triviae/outils"
 cp tools/commun/preparer-application.mjs "$PKG/opt/triviae/outils/"
 cp tools/commun/AJOUTER-UNE-APPLICATION.pdf "$PKG/usr/share/doc/triviae/"
-for s in 192 512; do
+for s in 48 64 128 192 256 512; do
   mkdir -p "$PKG/usr/share/icons/hicolor/${s}x${s}/apps"
-  cp hub/assets/icon-$s.png "$PKG/usr/share/icons/hicolor/${s}x${s}/apps/triviae.png"
+  python3 - "$s" "$PKG/usr/share/icons/hicolor/${s}x${s}/apps/triviae.png" <<'EOPY'
+import sys
+from PIL import Image
+n=int(sys.argv[1]); Image.open("hub/assets/icon-512.png").convert("RGBA").resize((n,n),Image.LANCZOS).save(sys.argv[2])
+EOPY
 done
+mkdir -p "$PKG/usr/share/icons/hicolor/scalable/apps" "$PKG/usr/share/metainfo" "$PKG/usr/share/pixmaps"
+cp hub/assets/icon.svg "$PKG/usr/share/icons/hicolor/scalable/apps/triviae.svg"
+cp hub/assets/icon-192.png "$PKG/usr/share/pixmaps/triviae.png"
 
 cat > "$PKG/usr/bin/triviae" <<'EOS'
 #!/bin/sh
@@ -40,17 +48,44 @@ Exec=/usr/bin/triviae
 Icon=triviae
 Terminal=false
 Categories=Utility;Network;
+Keywords=triviae;applications;apps;hub;nextjs;nuxt;
 StartupNotify=false
+StartupWMClass=triviae
+Actions=Uninstall;
+
+[Desktop Action Uninstall]
+Name=Désinstaller Triviae
+Exec=pkexec apt-get remove -y triviae
+Icon=edit-delete
+EOS
+cat > "$PKG/usr/share/metainfo/triviae.metainfo.xml" <<EOS
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>triviae</id>
+  <name>Triviae</name>
+  <summary>Vos applications, sur le PC et sur le téléphone</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <description>
+    <p>Triviae fait tourner vos applications web (Next.js, Nuxt) sur cet ordinateur et les rend utilisables depuis le téléphone par le Wi-Fi de la maison.</p>
+  </description>
+  <launchable type="desktop-id">triviae.desktop</launchable>
+  <provides><binary>triviae</binary></provides>
+  <categories><category>Utility</category></categories>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="$VERSION" date="$(date +%F)"/></releases>
+</component>
 EOS
 
 SIZE=$(du -sk "$PKG" | cut -f1)
 cat > "$PKG/DEBIAN/control" <<EOS
 Package: triviae
-Version: $VERSION
+Version: $VERSION-$REV
 Section: web
 Priority: optional
 Architecture: amd64
 Depends: xdg-utils
+Recommends: policykit-1 | polkitd
 Installed-Size: $SIZE
 Maintainer: Triviae <noreply@example.invalid>
 Description: Triviae - vos applications sur le PC et sur le téléphone
@@ -58,6 +93,24 @@ Description: Triviae - vos applications sur le PC et sur le téléphone
  rend utilisables depuis le téléphone par le Wi-Fi de la maison.
  Node.js est inclus : rien d'autre à installer.
 EOS
+cat > "$PKG/DEBIAN/postinst" <<'EOS'
+#!/bin/sh
+# Menu et recherche (touche Super) : rafraîchit les caches pour que Triviae apparaisse tout de suite
+if [ "$1" = "configure" ]; then
+  command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q /usr/share/applications || true
+  command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
+fi
+exit 0
+EOS
+cat > "$PKG/DEBIAN/postrm" <<'EOS'
+#!/bin/sh
+case "$1" in remove|purge)
+  command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q /usr/share/applications || true
+  command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true ;;
+esac
+exit 0
+EOS
+chmod 755 "$PKG/DEBIAN/postinst" "$PKG/DEBIAN/postrm"
 cat > "$PKG/DEBIAN/prerm" <<'EOS'
 #!/bin/sh
 # Arrête Triviae avant une mise à jour ou une désinstallation

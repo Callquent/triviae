@@ -84,6 +84,10 @@ p{margin:0}.muted{color:var(--muted)}a{color:var(--g7)}
 .switch.on .knob{background:var(--g7)}.switch.on .knob::after{transform:translateX(18px)}
 @media(max-width:700px){.tabs2{grid-template-columns:1fr}.opts2{grid-template-columns:1fr}.tabcard .badge{display:inline-flex}}
 @media(prefers-reduced-motion:reduce){.switch .knob,.switch .knob::after,.tabcard{transition:none}}
+.tbrow{display:flex;flex-wrap:wrap;gap:18px;align-items:center}.tbscreen{position:relative;width:168px;height:104px;border:2px solid var(--line);border-radius:12px;background:var(--surface);flex:none}
+.tbp{position:absolute;width:40px;height:26px;border:0;background:transparent;padding:0;cursor:pointer;border-radius:8px;display:grid;place-items:center}.tbp i{width:14px;height:14px;border-radius:50%;border:2px solid var(--muted);display:block}.tbp[aria-pressed=true] i{background:var(--g7);border-color:var(--g7);box-shadow:0 0 0 4px color-mix(in srgb,var(--g7) 25%,transparent)}.tbp:hover i{border-color:var(--g7)}.tbp:focus-visible{outline:2px solid var(--g7)}
+.tbp-tl{top:6px;left:6px}.tbp-tc{top:6px;left:50%;margin-left:-20px}.tbp-tr{top:6px;right:6px}.tbp-bl{bottom:6px;left:6px}.tbp-bc{bottom:6px;left:50%;margin-left:-20px}.tbp-br{bottom:6px;right:6px}
+.tbopts .st{display:grid;gap:2px}.tbopts{flex:1;min-width:230px;display:grid;gap:14px}.seg{display:flex;width:max-content;max-width:100%;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:6px}.seg button{border:0;background:var(--surface);color:var(--ink);padding:8px 14px;font:inherit;cursor:pointer}.seg button[aria-pressed=true]{background:var(--g7);color:#fff}.seg button:focus-visible{outline:2px solid var(--g7);outline-offset:-2px}
 .themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}
 .sw2{position:relative;display:grid;gap:8px;padding:10px;border:0;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;color:var(--ink);font:inherit;text-align:left}
 .sw2:hover{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c,var(--g7)) 50%,var(--line))}.sw2[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--g7)}
@@ -412,6 +416,7 @@ document.getElementById('bnew').addEventListener('submit',async(e)=>{e.preventDe
 try{const r=await fetch('/hub/data/mkdir',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({parent:cur,name:n})});const j=await r.json();
 if(j.ok){f.n.value='';go(j.dir)}else msg(j.message)}catch(e){msg('Échec.')}});})();
 for(const b of document.querySelectorAll('button[data-theme]'))b.addEventListener('click',async()=>{try{await fetch('/hub/theme',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({theme:b.dataset.theme})})}catch(e){}location.reload()});
+for(const b of document.querySelectorAll('[data-tb]'))b.addEventListener('click',async()=>{const k=b.dataset.tb,v=b.dataset.v;try{await fetch('/hub/toolbar',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(k==='tv'?{tv:v==='1'}:{[k]:v})})}catch(e){}location.reload()});
 for(const b of document.querySelectorAll('[data-storage]'))b.addEventListener('click',async()=>{b.disabled=true;try{await fetch('/hub/storage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:b.dataset.storage,on:b.dataset.on==='1'})})}catch(e){}location.reload()});
 for(const b of document.querySelectorAll('[data-copy]'))b.addEventListener('click',async()=>{const t=b.dataset.copy,old=b.textContent;
 try{await navigator.clipboard.writeText(t);b.textContent='Copié ✓'}catch(e){const r=document.createRange(),n=document.getElementById(b.dataset.target);if(n){r.selectNodeContents(n);const s=getSelection();s.removeAllRanges();s.addRange(r)}b.textContent='Sélectionné : Ctrl+C'}
@@ -849,6 +854,14 @@ ${infoBlock(r)}
 <button class="switch ${on(r) ? "on" : ""}" role="switch" aria-checked="${on(r) ? "true" : "false"}" aria-label="Données sur le PC pour ${esc(r.def.name)}" data-storage="${esc(r.def.id)}" data-on="${on(r) ? "0" : "1"}"><span class="knob"></span></button></div></article>`,
     )
     .join("");
+  const tb = o.toolbar || { pos: "bl", dir: "h", tv: true };
+  const POS = [["tl", "Haut gauche"], ["tc", "Haut centre"], ["tr", "Haut droite"], ["bl", "Bas gauche"], ["bc", "Bas centre"], ["br", "Bas droite"]];
+  const posBtns = POS.map(([k, l]) => `<button type="button" class="tbp tbp-${k}" data-tb="pos" data-v="${k}" aria-pressed="${tb.pos === k}" aria-label="${l}" title="${l}"><i></i></button>`).join("");
+  const tbPanel = `<section class="panel" aria-labelledby="boutons"><div><h2 id="boutons">Boutons dans les applications</h2><p class="muted" style="margin:2px 0 0">Les boutons « Triviae » (retour) et « Mode TV » (plein écran pour la télé). S'appliquent à toutes les applications, au prochain affichage.</p></div>
+<div class="tbrow"><div class="tbscreen" role="group" aria-label="Position des boutons">${posBtns}</div>
+<div class="tbopts"><div class="st"><strong>Orientation</strong><span class="seg" role="group" aria-label="Orientation des boutons"><button type="button" data-tb="dir" data-v="h" aria-pressed="${tb.dir === "h"}">Horizontale</button><button type="button" data-tb="dir" data-v="v" aria-pressed="${tb.dir === "v"}">Verticale</button></span></div>
+<div class="setrow"><div class="st"><strong>Bouton « Mode TV »</strong><span class="muted">Plein écran et écran en paysage pour la diffusion sur une télévision.</span></div>
+<button class="switch ${tb.tv ? "on" : ""}" role="switch" aria-checked="${tb.tv ? "true" : "false"}" aria-label="Afficher le bouton Mode TV" data-tb="tv" data-v="${tb.tv ? "0" : "1"}"><span class="knob"></span></button></div></div></div></section>`;
   const themes = Object.entries(THEMES)
     .map(([k, t]) => `<button class="sw2" data-theme="${k}" aria-pressed="${k === currentTheme}"><span class="prev" style="--c:${t.color}"><i></i><i></i><i></i></span><span class="lb">${t.label}</span><span class="ck">${SIC.check}</span></button>`)
     .join("");
@@ -859,6 +872,7 @@ ${infoBlock(r)}
 ${o.setup.firewall === "declined" ? `<p class="warn">Le pare-feu n'a pas été configuré : le téléphone et l'autre PC ne pourront pas se connecter. <button class="btn small" data-post="/hub/firewall">Autoriser le téléphone</button></p>` : ""}
 <section class="panel" aria-labelledby="apparence"><div><h2 id="apparence">Apparence</h2><p class="muted" style="margin:2px 0 0">Couleur de Triviae, sur ce PC et sur le téléphone. Le thème clair ou sombre suit l'appareil.</p></div>
 <div class="themes">${themes}</div></section>
+${tbPanel}
 <section class="panel" aria-labelledby="etat"><div><h2 id="etat">Applications</h2><p class="muted" style="margin:2px 0 0">Journal, redémarrage et stockage des données de chaque application.</p></div>${rows || `<p class="muted">Aucune application pour l'instant. <a href="/import">En ajouter une</a></p>`}</section>
 <section class="panel" aria-labelledby="cp"><div><h2 id="cp">Copie sur le téléphone</h2><p class="muted" style="margin:2px 0 0">Permet d'utiliser les applications sans le PC. Le téléphone installe une fois le certificat de ce PC (page « Copie sur le téléphone », ouverte depuis le téléphone).</p></div>
 ${o.tls && o.tls.ok ? `<div class="setrow"><div class="st"><strong>Connexion sécurisée <span class="badge ok">prête</span></strong><span class="muted">Adresses : ${o.tls.hosts.filter((h) => h !== "127.0.0.1").map(esc).join(", ") || "aucune"} · valable jusqu'au ${new Date(o.tls.until).toLocaleDateString("fr-FR")}</span></div><a class="btn quiet small" href="/hub/ca.crt" download="Triviae.crt">Certificat</a></div>` : `<p class="warn">La connexion sécurisée n'a pas pu être préparée${o.tls && o.tls.error ? " : " + esc(o.tls.error) : ""}.</p>`}</section>
