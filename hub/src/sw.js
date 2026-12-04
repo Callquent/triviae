@@ -2,7 +2,7 @@
 // Réseau d'abord (les données restent fraîches), copie locale si le PC est injoignable.
 module.exports = `
 var V = "ma-copie-v1";
-var SKIP = /^\\/(hub\\/(?!icon)|synchronisation|importer|reglages|sw\\.js|offline\\/)/;
+var SKIP = /^\\/(hub\\/(?!icon)|synchronisation|importer|reglages|sync|import|settings|sw\\.js|offline\\/)/;
 self.addEventListener("install", function (e) { self.skipWaiting(); });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== V; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));

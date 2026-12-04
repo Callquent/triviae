@@ -112,24 +112,55 @@ var f=window.fetch;if(f)window.fetch=function(i,o){try{if(typeof i==="string")i=
 var x=window.XMLHttpRequest&&XMLHttpRequest.prototype.open;if(x)XMLHttpRequest.prototype.open=function(m,u){try{arguments[1]=fix(typeof u==="string"?u:String(u))}catch(e){}return x.apply(this,arguments)}})();`;
 }
 
-// Petit onglet discret, sur le bord de l'écran, pour revenir à la liste des applications. Il se déplace en hhauteur
-// (glisser) pour ne jamais gêner, et sa position est mémorisée. Il est dans un « shadow DOM » : aucun conflit de style.
+// Petit groupe d'outils discret, en bas de l'écran, dans toutes les applications :
+//  - « Triviae » : retour à la liste des applications ;
+//  - « Mode TV » : plein écran + écran en paysage (diffusion du téléphone vers une télévision) ; en mode TV, toucher une
+//    image l'affiche en grand, entière, sur tout l'écran.
+// Le groupe se déplace de gauche à droite (glisser) pour ne jamais gêner, et sa position est mémorisée.
+// Il est dans un « shadow DOM » : aucun conflit de style avec l'application.
 function backTab() {
-  return `(function(){if(window.top!==window||window.__maBack)return;window.__maBack=1;var K="ma-back-y",KS="ma-back-side",H=56,host;
-function y0(){try{var v=parseFloat(localStorage.getItem(K));if(v>=0&&v<=1)return v}catch(e){}return .72}
-function s0(){try{return localStorage.getItem(KS)==="r"?"r":"l"}catch(e){return"l"}}
-function mk(){if(host&&host.isConnected&&host.ownerDocument===document)return;if(!document.documentElement)return;host=document.createElement("div");host.setAttribute("data-ma-back","");host.style.cssText="all:initial;position:fixed;left:0;top:0;width:0;height:0;z-index:2147483000";
-var r=host.attachShadow({mode:"open"});r.innerHTML='<style>a{position:fixed;top:0;display:flex;align-items:center;gap:9px;height:56px;width:34px;box-sizing:border-box;background:#1f5fa8;color:#fff;text-decoration:none;font:600 14px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;white-space:nowrap;overflow:hidden;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;box-shadow:0 2px 12px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.45);opacity:.55;transition:width .2s ease,opacity .2s ease}a.l{left:env(safe-area-inset-left,0px);border-radius:0 16px 16px 0;padding:0 0 0 8px}a.r{right:env(safe-area-inset-right,0px);border-radius:16px 0 0 16px;padding:0 8px 0 0;flex-direction:row-reverse}a:hover,a:focus-visible,a.on{width:182px;opacity:1}a:focus-visible{outline:2px solid #fff;outline-offset:-4px}a.drag{width:46px;opacity:1;cursor:grabbing;transition:none}svg{width:18px;height:18px;flex:none;fill:#fff}span{opacity:0;transition:opacity .15s}a:hover span,a:focus-visible span,a.on span{opacity:1}a.drag span{opacity:0}@media (prefers-reduced-motion:reduce){a,span{transition:none}}@media print{a{display:none}}</style><a class="'+s0()+'" draggable="false" href="/" aria-label="Retour à Triviae" title="Retour à Triviae (glisser pour déplacer)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2.2"/><rect x="13" y="3" width="8" height="8" rx="2.2"/><rect x="3" y="13" width="8" height="8" rx="2.2"/><rect x="13" y="13" width="8" height="8" rx="2.2"/></svg><span>Triviae</span></a>';
-var a=r.querySelector("a");function put(f){var h=innerHeight-H;a.style.top=Math.max(8,Math.min(h-8,f*h))+"px"}put(y0());addEventListener("resize",function(){put(y0())});
-try{if(!sessionStorage.getItem("ma-back-hint")){sessionStorage.setItem("ma-back-hint","1");a.classList.add("on");setTimeout(function(){a.classList.remove("on")},2600)}}catch(e){}
-a.addEventListener("dragstart",function(e){e.preventDefault()});
+  return `(function(){if(window.top!==window||window.__maBack)return;window.__maBack=1;var K="ma-back-x",host,root,g,tv,box,img,on=false,de=document.documentElement,canFs=!!(de.requestFullscreen||de.webkitRequestFullscreen);
+function x0(){try{var v=parseFloat(localStorage.getItem(K));if(v>=0&&v<=1)return v}catch(e){}return 1}
+function fs(){return document.fullscreenElement||document.webkitFullscreenElement}
+var CSS='.g{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:row;gap:8px;touch-action:none;-webkit-user-select:none;user-select:none}'
++'.i{display:flex;align-items:center;gap:9px;height:44px;max-width:44px;padding:0 13px;box-sizing:border-box;background:#1f5fa8;color:#fff;text-decoration:none;border:0;margin:0;border-radius:22px;font:600 14px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;white-space:nowrap;overflow:hidden;cursor:grab;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 12px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.45);opacity:.6;transition:max-width .2s ease,opacity .2s ease,background .2s}'
++'.i:hover,.i:focus-visible,.g.hint .i{max-width:220px;opacity:1}.i:focus-visible{outline:2px solid #fff;outline-offset:-4px}.t.tvon{background:#b4560e;opacity:.85}'
++'.g.drag .i{max-width:44px;opacity:1;cursor:grabbing;transition:none}svg{width:18px;height:18px;flex:none;fill:#fff}.i span{opacity:0;transition:opacity .15s}.i:hover span,.i:focus-visible span,.g.hint span{opacity:1}.g.drag span{opacity:0}'
++'.v{position:fixed;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:1}.v.s{display:flex}.v img{width:100vw;height:100vh;object-fit:contain}@media (prefers-reduced-motion:reduce){.i,span{transition:none}}@media print{.g{display:none}}';
+var TVI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6l1.5 2H8.5L10 18H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v9h16V7z"/></svg>';
+var TVX='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.3 3.9 12 10.6l6.7-6.7 1.4 1.4-6.7 6.7 6.7 6.7-1.4 1.4-6.7-6.7-6.7 6.7-1.4-1.4 6.7-6.7-6.7-6.7z"/></svg>';
+function mk(){if(host&&host.isConnected&&host.ownerDocument===document)return;if(!document.documentElement)return;
+host=document.createElement("div");host.setAttribute("data-ma-back","");host.style.cssText="all:initial;position:fixed;left:0;top:0;width:0;height:0;z-index:2147483000";
+root=host.attachShadow({mode:"open"});
+root.innerHTML='<style>'+CSS+'</style><div class="g"><a class="i b" draggable="false" href="/" aria-label="Retour à Triviae" title="Retour à Triviae (glisser pour déplacer)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2.2"/><rect x="13" y="3" width="8" height="8" rx="2.2"/><rect x="3" y="13" width="8" height="8" rx="2.2"/><rect x="13" y="13" width="8" height="8" rx="2.2"/></svg><span>Triviae</span></a>'+(canFs?'<button type="button" class="i t" aria-label="Mode TV : plein écran en paysage" title="Mode TV (plein écran, paysage)">'+TVI+'<span>Mode TV</span></button>':'')+'</div><div class="v"><img alt=""></div>';
+g=root.querySelector(".g");tv=root.querySelector(".t");box=root.querySelector(".v");img=box.querySelector("img");
+var fx=x0();function put(f){fx=Math.max(0,Math.min(1,f));g.style.left="calc(8px + "+fx+" * (100% - 16px))";g.style.transform="translateX(-"+fx*100+"%)"}put(fx);
+try{if(!sessionStorage.getItem("ma-back-hint")){sessionStorage.setItem("ma-back-hint","1");g.classList.add("hint");setTimeout(function(){g.classList.remove("hint")},2600)}}catch(e){}
+g.addEventListener("dragstart",function(e){e.preventDefault()});
 var sx=0,sy=null,st=0,moved=false,id=null;
-a.addEventListener("pointerdown",function(e){sx=e.clientX;sy=e.clientY;st=parseFloat(a.style.top)||0;moved=false;id=e.pointerId;try{a.setPointerCapture(id)}catch(x){}});
-a.addEventListener("pointermove",function(e){if(sy==null)return;if(Math.abs(e.clientY-sy)>6||Math.abs(e.clientX-sx)>6)moved=true;if(moved){a.classList.add("drag");a.classList.remove("on");var h=innerHeight-H,t=Math.max(8,Math.min(h-8,st+e.clientY-sy));a.style.top=t+"px";var s=e.clientX>innerWidth/2?"r":"l";if(!a.classList.contains(s)){a.classList.remove("l","r");a.classList.add(s)}}});
-function end(){if(sy==null)return;sy=null;a.classList.remove("drag");if(moved){try{localStorage.setItem(K,String((parseFloat(a.style.top)||0)/(innerHeight-H)));localStorage.setItem(KS,a.classList.contains("r")?"r":"l")}catch(e){}}}
-a.addEventListener("pointerup",end);a.addEventListener("pointercancel",end);
-a.addEventListener("click",function(e){if(moved){e.preventDefault();moved=false}});
+g.addEventListener("pointerdown",function(e){sx=e.clientX;sy=e.clientY;st=fx;moved=false;id=e.pointerId});
+g.addEventListener("pointermove",function(e){if(sy==null)return;if(!moved&&(Math.abs(e.clientY-sy)>6||Math.abs(e.clientX-sx)>6)){moved=true;try{g.setPointerCapture(id)}catch(x){}}if(moved){g.classList.add("drag");g.classList.remove("hint");put(st+(e.clientX-sx)/Math.max(1,innerWidth-16))}});
+function end(){if(sy==null)return;sy=null;g.classList.remove("drag");if(moved){try{localStorage.setItem(K,String(fx))}catch(e){}}}
+g.addEventListener("pointerup",end);g.addEventListener("pointercancel",end);
+g.addEventListener("click",function(e){if(moved){e.preventDefault();e.stopPropagation();moved=false}},true);
+if(tv)tv.addEventListener("click",toggle);
+box.addEventListener("click",function(){box.classList.remove("s")});
+if(on)setTv(true);
 document.documentElement.appendChild(host)}
+function lock(){try{var o=screen.orientation;if(o&&o.lock)o.lock("landscape").catch(function(){})}catch(e){}}
+function unlock(){try{var o=screen.orientation;if(o&&o.unlock)o.unlock()}catch(e){}}
+function setTv(v){on=v;if(!tv)return;tv.classList.toggle("tvon",v);tv.innerHTML=(v?TVX:TVI)+"<span>"+(v?"Quitter le mode TV":"Mode TV")+"</span>";tv.title=v?"Quitter le mode TV":"Mode TV (plein écran, paysage)";if(!v)box.classList.remove("s")}
+function toggle(){if(on){exit();return}
+var r=(de.requestFullscreen||de.webkitRequestFullscreen).call(de);
+var go=function(){setTv(true);lock()};
+if(r&&r.then)r.then(go,function(){});else go()}
+function exit(){setTv(false);unlock();try{if(fs())(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}}
+document.addEventListener("fullscreenchange",function(){if(on&&!fs())exit()});
+document.addEventListener("webkitfullscreenchange",function(){if(on&&!fs())exit()});
+document.addEventListener("click",function(e){if(!on||e.defaultPrevented)return;var el=e.target;if(!el||el.tagName!=="IMG")return;
+if(el.closest("a[href],button,label,[role=button],[role=link],input"))return;
+if(!(el.naturalWidth>=200||el.clientWidth>=120))return;
+img.src=el.currentSrc||el.src;box.classList.add("s");e.preventDefault();e.stopPropagation()},true);
 function go(){mk();setInterval(function(){if(!host||!host.isConnected||host.ownerDocument!==document)mk()},700)}
 function later(){setTimeout(go,1200)}
 if(document.readyState==="complete")later();else addEventListener("load",later)})();`;
@@ -265,16 +296,22 @@ function create({ onQuit, getPort }) {
       if (p.startsWith("/apps/")) return html(res, pages.notFound(), 404);
 
       if (p === "/" && req.method === "GET") return await homePage(req, res, url);
-      if (p === "/synchronisation" && req.method === "GET") return await homePage(req, res, url, "syncPage");
-      if (p === "/importer" && req.method === "GET") return await homePage(req, res, url, "importPage");
-      if (p === "/reglages" && req.method === "GET") return await homePage(req, res, url, "settingsPage");
-      if (p === "/liens" && req.method === "GET") return await homePage(req, res, url, "linksPage");
+      // Anciennes adresses en français : redirigées vers les adresses en anglais (favoris, raccourcis, applications).
+      const OLD = { "/synchronisation": "/sync", "/importer": "/import", "/reglages": "/settings", "/liens": "/links", "/hors-ligne": "/offline" };
+      if (OLD[p] && req.method === "GET") {
+        res.writeHead(301, { location: OLD[p] + url.search, "cache-control": "no-store" });
+        return res.end();
+      }
+      if (p === "/sync" && req.method === "GET") return await homePage(req, res, url, "syncPage");
+      if (p === "/import" && req.method === "GET") return await homePage(req, res, url, "importPage");
+      if (p === "/settings" && req.method === "GET") return await homePage(req, res, url, "settingsPage");
+      if (p === "/links" && req.method === "GET") return await homePage(req, res, url, "linksPage");
       if (p === "/hub/inject.js" && req.method === "GET") {
         const b = String(url.searchParams.get("b") || "");
         if (!/^\/apps\/[a-z0-9-]+$/.test(b)) return send(res, 400, "text/plain", "");
         return send(res, 200, "application/javascript; charset=utf-8", pathShim(b) + backTab());
       }
-      if (p === "/hors-ligne" && req.method === "GET") return html(res, pages.offlinePage({}));
+      if (p === "/offline" && req.method === "GET") return html(res, pages.offlinePage({}));
       if (p === "/offline/apps.json") {
         return json(res, apps.list().map((r) => ({ id: r.def.id, name: r.def.name, paths: r.def.actions.filter((a) => typeof a.path === "string" && a.path.startsWith("/")).map((a) => r.def.basePath + (a.path === "/" ? "/" : a.path)) })));
       }

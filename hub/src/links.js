@@ -1,7 +1,7 @@
 // Liens entre applications : qui échange des données avec qui.
 // Une application déclare ses liens de deux façons :
 //   - app.json :  "links": [{ "app": "plantes", "label": "Arrosages", "direction": "in" }]   (liens fixes)
-//   - route      GET /api/liens  ->  { "links": [{ "app": "plantes", "label": "…", "direction": "in" }] }   (liens choisis par l'utilisateur)
+//   - route      GET /api/links  (ou l'ancienne /api/liens)  ->  { "links": [{ "app": "plantes", "label": "…", "direction": "in" }] }   (liens choisis par l'utilisateur)
 // direction : "in" = cette application reçoit des données de l'autre (défaut), "out" = elle lui en envoie, "both" = dans les deux sens.
 // Une application sans identifiant du hub (ex. site extérieur) se déclare avec "name" (et "url" facultative) au lieu de "app".
 const http = require("http");
@@ -24,10 +24,16 @@ function clean(list) {
   return out;
 }
 
-function fetchLinks(rec) {
+// Route des applications : /api/links (anglais) ; l'ancienne /api/liens reste lue pour les applications pas encore mises à jour.
+async function fetchLinks(rec) {
+  const r = await fetchLinksAt(rec, "/api/links");
+  return r === "gone" ? fetchLinksAt(rec, "/api/liens") : r;
+}
+
+function fetchLinksAt(rec, route) {
   return new Promise((resolve) => {
     const req = http.get(
-      { host: "127.0.0.1", port: rec.port, path: rec.def.basePath + "/api/liens", timeout: 1500, headers: { accept: "application/json" } },
+      { host: "127.0.0.1", port: rec.port, path: rec.def.basePath + route, timeout: 1500, headers: { accept: "application/json" } },
       (res) => {
         if (res.statusCode !== 200 || !String(res.headers["content-type"] || "").includes("json")) {
           res.resume();

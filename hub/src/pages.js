@@ -311,7 +311,7 @@ function tile(rec, local) {
     ? `<details class="more"><summary aria-label="Plus d'actions pour ${esc(def.name)}" title="Plus d'actions">⋯</summary><div class="menu">
 <a href="/hub/log/${esc(def.id)}">Voir le journal</a>
 <button data-post="/hub/restart/${esc(def.id)}" data-busy="Redémarrage…">Redémarrer</button>
-<a href="/reglages#${esc(def.id)}">Réglages</a></div></details>`
+<a href="/settings#${esc(def.id)}">Réglages</a></div></details>`
     : "";
   const inf = def.info || { tech: [] };
   const vers = inf.version ? ["v" + inf.version] : [];
@@ -352,9 +352,9 @@ function shell(o, active, inner, extraScript = "") {
   const alert = { sync: !!(o.data && o.data.problem), settings: !!(o.setup && o.setup.firewall === "declined") };
   const tabs = [
     ["apps", "/", "Applications"],
-    ["links", "/liens", "Liens"],
-    ["sync", "/synchronisation", "Synchro"],
-    ["settings", "/reglages", "Réglages"],
+    ["links", "/links", "Liens"],
+    ["sync", "/sync", "Synchro"],
+    ["settings", "/settings", "Réglages"],
   ];
   const full = { links: "Liens entre applications", apps: "Applications", sync: "Synchronisation", settings: "Réglages" };
   const nav = o.local
@@ -674,12 +674,12 @@ ${warn}${diagram ? `<section class="panel lk-card">${diagram}<p class="muted lk-
   );
 }
 
-/** Page 1 : les applications et le téléphone. L'ajout d'une application a sa propre page (/importer). */
+/** Page 1 : les applications et le téléphone. L'ajout d'une application a sa propre page (/import). */
 function home(o) {
-  const addTile = o.local ? `<li><a class="tile-add" href="/importer"><span class="plus" aria-hidden="true">+</span>Ajouter une application</a></li>` : "";
+  const addTile = o.local ? `<li><a class="tile-add" href="/import"><span class="plus" aria-hidden="true">+</span>Ajouter une application</a></li>` : "";
   const tiles = o.apps.length
     ? `<ul class="tiles">${o.apps.map((r) => tile(r, o.local)).join("")}${addTile}</ul>`
-    : `<div class="panel" style="justify-items:start"><h2>Aucune application pour l'instant</h2><p class="muted">Importez le .zip de votre projet Next.js ou Nuxt : il est installé et démarré automatiquement.</p>${o.local ? `<a class="btn" href="/importer">Ajouter une application</a>` : ""}</div>`;
+    : `<div class="panel" style="justify-items:start"><h2>Aucune application pour l'instant</h2><p class="muted">Importez le .zip de votre projet Next.js ou Nuxt : il est installé et démarré automatiquement.</p>${o.local ? `<a class="btn" href="/import">Ajouter une application</a>` : ""}</div>`;
 
   return shell(
     o,
@@ -859,7 +859,7 @@ ${infoBlock(r)}
 ${o.setup.firewall === "declined" ? `<p class="warn">Le pare-feu n'a pas été configuré : le téléphone et l'autre PC ne pourront pas se connecter. <button class="btn small" data-post="/hub/firewall">Autoriser le téléphone</button></p>` : ""}
 <section class="panel" aria-labelledby="apparence"><div><h2 id="apparence">Apparence</h2><p class="muted" style="margin:2px 0 0">Couleur de Triviae, sur ce PC et sur le téléphone. Le thème clair ou sombre suit l'appareil.</p></div>
 <div class="themes">${themes}</div></section>
-<section class="panel" aria-labelledby="etat"><div><h2 id="etat">Applications</h2><p class="muted" style="margin:2px 0 0">Journal, redémarrage et stockage des données de chaque application.</p></div>${rows || `<p class="muted">Aucune application pour l'instant. <a href="/importer">En ajouter une</a></p>`}</section>
+<section class="panel" aria-labelledby="etat"><div><h2 id="etat">Applications</h2><p class="muted" style="margin:2px 0 0">Journal, redémarrage et stockage des données de chaque application.</p></div>${rows || `<p class="muted">Aucune application pour l'instant. <a href="/import">En ajouter une</a></p>`}</section>
 <section class="panel" aria-labelledby="cp"><div><h2 id="cp">Copie sur le téléphone</h2><p class="muted" style="margin:2px 0 0">Permet d'utiliser les applications sans le PC. Le téléphone installe une fois le certificat de ce PC (page « Copie sur le téléphone », ouverte depuis le téléphone).</p></div>
 ${o.tls && o.tls.ok ? `<div class="setrow"><div class="st"><strong>Connexion sécurisée <span class="badge ok">prête</span></strong><span class="muted">Adresses : ${o.tls.hosts.filter((h) => h !== "127.0.0.1").map(esc).join(", ") || "aucune"} · valable jusqu'au ${new Date(o.tls.until).toLocaleDateString("fr-FR")}</span></div><a class="btn quiet small" href="/hub/ca.crt" download="Triviae.crt">Certificat</a></div>` : `<p class="warn">La connexion sécurisée n'a pas pu être préparée${o.tls && o.tls.error ? " : " + esc(o.tls.error) : ""}.</p>`}</section>
 <section class="panel" aria-labelledby="pc"><h2 id="pc">Ce PC</h2>${
@@ -888,7 +888,7 @@ function last(){try{var j=JSON.parse(localStorage.getItem(KEY)||'null');return j
 function showLast(){var l=last(),e=$('lastcopy');if(!e)return;e.textContent=l?'Dernière copie : '+when(l.t)+' · '+l.pages+' pages, '+l.files+' fichiers.':'Aucune copie enregistrée pour l\\u2019instant.'}
 if(!https){
   $('s-https').hidden=true;$('s-http').hidden=false;
-  var go=$('gohttps');go.href='https://'+location.host+'/hors-ligne';
+  var go=$('gohttps');go.href='https://'+location.host+'/offline';
   fetch('https://'+location.host+'/hub/ping',{mode:'no-cors',cache:'no-store'}).then(function(){
     $('certok').hidden=false;$('certko').hidden=true;go.classList.remove('quiet');
   }).catch(function(){$('certok').hidden=true;$('certko').hidden=false});

@@ -79,7 +79,7 @@ th{background:#eaf1f9}
 <h3>Liens entre applications (onglet « Liens »)</h3>
 <p>L'onglet <b>Liens</b> de Triviae montre quelles applications échangent des données entre elles : un schéma en étoile (les pointillés en mouvement vont de l'application qui fournit vers celle qui reçoit) et, pour chaque application, ce qu'elle reçoit et ce qu'elle envoie. Une application déclare ses liens de deux façons :</p>
 <ul><li><b>Liens fixes</b>, dans <code>app.json</code> : <code>"links": [{ "app": "plantes", "label": "Arrosages", "direction": "in" }]</code></li>
-<li><b>Liens choisis par l'utilisateur</b> (ex. l'agenda), par une route <code>GET /api/liens</code> qui répond <code>{ "links": [{ "app": "plantes", "label": "Arrosages", "direction": "in" }] }</code>.</li></ul>
+<li><b>Liens choisis par l'utilisateur</b> (ex. l'agenda), par une route <code>GET /api/links</code> (l’ancienne <code>/api/liens</code> reste lue) qui répond <code>{ "links": [{ "app": "plantes", "label": "Arrosages", "direction": "in" }] }</code>.</li></ul>
 <p><code>direction</code> : <code>"in"</code> (défaut) = l'application reçoit des données de l'autre, <code>"out"</code> = elle lui en envoie, <code>"both"</code> = dans les deux sens. <code>app</code> est l'identifiant de l'autre application ; pour un site extérieur, écrivez <code>"name": "Nom"</code> à la place. L'application doit être démarrée ; arrêtée, ses derniers liens connus restent affichés. Un lien vers une application non installée est signalé en rouge.</p>
 <h3>Retour à « Triviae »</h3>
 <p>Dans chaque application, un petit onglet bleu au bord de l'écran ramène à la liste (il se déplie au survol). On peut le faire glisser en hauteur ou de l'autre côté de l'écran ; sa position est mémorisée.</p>
