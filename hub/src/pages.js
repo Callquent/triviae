@@ -84,6 +84,10 @@ p{margin:0}.muted{color:var(--muted)}a{color:var(--g7)}
 .switch.on .knob{background:var(--g7)}.switch.on .knob::after{transform:translateX(18px)}
 @media(max-width:700px){.tabs2{grid-template-columns:1fr}.opts2{grid-template-columns:1fr}.tabcard .badge{display:inline-flex}}
 @media(prefers-reduced-motion:reduce){.switch .knob,.switch .knob::after,.tabcard{transition:none}}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 0 18px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:600;padding:10px 16px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;border-radius:10px 10px 0 0}.tabs button:hover{color:var(--ink);background:var(--g1)}.tabs button[aria-selected=true]{color:var(--g7);border-bottom-color:var(--g7)}.tabs button:focus-visible{outline:2px solid var(--g7);outline-offset:-2px}
+.tabpanel{display:grid;gap:18px}.tabpanel[hidden]{display:none}
+.secrow{display:grid;gap:10px}.secrow .st{display:grid;gap:2px}.secrow .row{display:flex;gap:8px;flex-wrap:wrap}.inp{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);min-width:0;flex:1}.inp:focus-visible{outline:2px solid var(--g7)}
 .tbrow{display:flex;flex-wrap:wrap;gap:18px;align-items:center}.tbscreen{position:relative;width:168px;height:104px;border:2px solid var(--line);border-radius:12px;background:var(--surface);flex:none}
 .tbp{position:absolute;width:40px;height:26px;border:0;background:transparent;padding:0;cursor:pointer;border-radius:8px;display:grid;place-items:center}.tbp i{width:14px;height:14px;border-radius:50%;border:2px solid var(--muted);display:block}.tbp[aria-pressed=true] i{background:var(--g7);border-color:var(--g7);box-shadow:0 0 0 4px color-mix(in srgb,var(--g7) 25%,transparent)}.tbp:hover i{border-color:var(--g7)}.tbp:focus-visible{outline:2px solid var(--g7)}
 .tbp-tl{top:6px;left:6px}.tbp-tc{top:6px;left:50%;margin-left:-20px}.tbp-tr{top:6px;right:6px}.tbp-bl{bottom:6px;left:6px}.tbp-bc{bottom:6px;left:50%;margin-left:-20px}.tbp-br{bottom:6px;right:6px}
@@ -416,6 +420,22 @@ document.getElementById('bnew').addEventListener('submit',async(e)=>{e.preventDe
 try{const r=await fetch('/hub/data/mkdir',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({parent:cur,name:n})});const j=await r.json();
 if(j.ok){f.n.value='';go(j.dir)}else msg(j.message)}catch(e){msg('Échec.')}});})();
 for(const b of document.querySelectorAll('button[data-theme]'))b.addEventListener('click',async()=>{try{await fetch('/hub/theme',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({theme:b.dataset.theme})})}catch(e){}location.reload()});
+(()=>{const tabs=[...document.querySelectorAll('.tabs [data-tab]')];if(!tabs.length)return;
+const show=(k,focus)=>{for(const t of tabs){const on=t.dataset.tab===k;t.setAttribute('aria-selected',on?'true':'false');t.tabIndex=on?0:-1;document.getElementById('p-'+t.dataset.tab).hidden=!on}try{localStorage.setItem('ma-set-tab',k)}catch(e){}if(focus)document.getElementById('t-'+k).focus()};
+const tabOf=id=>{const el=id&&document.getElementById(id);const p=el&&el.closest('.tabpanel');return p?p.id.slice(2):null};
+let k=null;const h=decodeURIComponent(location.hash.slice(1));if(h){k=tabOf(h)||(tabs.some(t=>t.dataset.tab===h)?h:null)}
+if(!k){try{k=localStorage.getItem('ma-set-tab')}catch(e){}}if(!tabs.some(t=>t.dataset.tab===k))k='general';show(k);
+if(h&&tabOf(h)){const el=document.getElementById(h);if(el)setTimeout(()=>el.scrollIntoView({block:'start'}),50)}
+tabs.forEach((t,i)=>{t.addEventListener('click',()=>show(t.dataset.tab));t.addEventListener('keydown',e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(d){e.preventDefault();show(tabs[(i+d+tabs.length)%tabs.length].dataset.tab,true)}})});
+addEventListener('hashchange',()=>{const t=tabOf(decodeURIComponent(location.hash.slice(1)));if(t)show(t)})})();
+(()=>{const e=document.getElementById('cachesize'),b=document.getElementById('cacheclear');if(!e)return;
+const fmt=n=>n>=1073741824?(n/1073741824).toFixed(1).replace('.',',')+' Go':n>=1048576?Math.round(n/1048576)+' Mo':n>0?'moins de 1 Mo':'vide';
+const load=async()=>{try{const j=await (await fetch('/hub/cache/size')).json();e.textContent=fmt(j.bytes);b.disabled=!j.bytes}catch(x){e.textContent='Indisponible'}};
+b.addEventListener('click',async()=>{b.disabled=true;e.textContent='Suppression…';try{await fetch('/hub/cache/clear',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})}catch(x){}load()});load()})();
+(()=>{const m=document.getElementById('authmsg');const go=async(u,b,ok)=>{try{const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b||{})});const j=await r.json();if(j.ok){if(ok)ok();else location.reload()}else if(m)m.textContent=j.message||'Échec.'}catch(e){if(m)m.textContent='Triviae ne répond pas.'}};
+const s=document.getElementById('authset');if(s)s.addEventListener('click',()=>go('/hub/auth/set',{code:document.getElementById('authcode').value}));
+const l=document.getElementById('authlogout');if(l)l.addEventListener('click',()=>go('/hub/auth/logout',{},()=>{m.textContent='Tous les appareils devront ressaisir le code.'}));
+const c=document.getElementById('authclear');if(c)c.addEventListener('click',()=>{if(confirm('Supprimer le code ? Toute personne sur le Wi-Fi pourra de nouveau ouvrir vos applications.'))go('/hub/auth/clear')})})();
 for(const b of document.querySelectorAll('[data-tb]'))b.addEventListener('click',async()=>{const k=b.dataset.tb,v=b.dataset.v;try{await fetch('/hub/toolbar',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(k==='tv'?{tv:v==='1'}:{[k]:v})})}catch(e){}location.reload()});
 for(const b of document.querySelectorAll('[data-storage]'))b.addEventListener('click',async()=>{b.disabled=true;try{await fetch('/hub/storage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:b.dataset.storage,on:b.dataset.on==='1'})})}catch(e){}location.reload()});
 for(const b of document.querySelectorAll('[data-copy]'))b.addEventListener('click',async()=>{const t=b.dataset.copy,old=b.textContent;
@@ -862,6 +882,12 @@ ${infoBlock(r)}
 <div class="tbopts"><div class="st"><strong>Orientation</strong><span class="seg" role="group" aria-label="Orientation des boutons"><button type="button" data-tb="dir" data-v="h" aria-pressed="${tb.dir === "h"}">Horizontale</button><button type="button" data-tb="dir" data-v="v" aria-pressed="${tb.dir === "v"}">Verticale</button></span></div>
 <div class="setrow"><div class="st"><strong>Bouton « Mode TV »</strong><span class="muted">Plein écran et écran en paysage pour la diffusion sur une télévision.</span></div>
 <button class="switch ${tb.tv ? "on" : ""}" role="switch" aria-checked="${tb.tv ? "true" : "false"}" aria-label="Afficher le bouton Mode TV" data-tb="tv" data-v="${tb.tv ? "0" : "1"}"><span class="knob"></span></button></div></div></div></section>`;
+  const secPanel = `<section class="panel" aria-labelledby="secu"><div><h2 id="secu">Sécurité</h2>
+${o.authOn ? `<p class="note"><span class="ni">${SIC.shield}</span><span><strong>Code d'accès activé.</strong> Les appareils autres que ce PC (téléphone, tablette, autre PC) doivent le saisir ; une fois saisi, l'appareil est reconnu 90 jours. N'exposez pas ce PC sur Internet.</span></p>` : `<p class="note"><span class="ni">${SIC.shield}</span><span><strong>Pas de mot de passe.</strong> Toute personne connectée à votre Wi-Fi peut ouvrir vos applications. Définissez un code d'accès ci-dessous. N'exposez pas ce PC sur Internet.</span></p>`}</div>
+<div class="secrow"><label class="st" for="authcode"><strong>${o.authOn ? "Changer le code d'accès" : "Code d'accès"}</strong><span class="muted">4 caractères au minimum. Il n'est jamais enregistré en clair.</span></label>
+<div class="row"><input id="authcode" class="inp" type="password" autocomplete="new-password" minlength="4" maxlength="64" placeholder="Nouveau code"><button class="btn small" id="authset">${o.authOn ? "Changer" : "Activer"}</button></div></div>
+${o.authOn ? `<div class="row"><button class="btn quiet small" id="authlogout">Déconnecter tous les appareils</button><button class="btn quiet small" id="authclear">Supprimer le code</button></div>` : ""}
+<p class="muted" id="authmsg" role="status" style="margin:0"></p></section>`;
   const themes = Object.entries(THEMES)
     .map(([k, t]) => `<button class="sw2" data-theme="${k}" aria-pressed="${k === currentTheme}"><span class="prev" style="--c:${t.color}"><i></i><i></i><i></i></span><span class="lb">${t.label}</span><span class="ck">${SIC.check}</span></button>`)
     .join("");
@@ -870,12 +896,13 @@ ${infoBlock(r)}
     "settings",
     `<div class="page-head"><h1>Réglages</h1><p class="muted">Visibles seulement depuis ce PC.</p></div>
 ${o.setup.firewall === "declined" ? `<p class="warn">Le pare-feu n'a pas été configuré : le téléphone et l'autre PC ne pourront pas se connecter. <button class="btn small" data-post="/hub/firewall">Autoriser le téléphone</button></p>` : ""}
-<section class="panel" aria-labelledby="apparence"><div><h2 id="apparence">Apparence</h2><p class="muted" style="margin:2px 0 0">Couleur de Triviae, sur ce PC et sur le téléphone. Le thème clair ou sombre suit l'appareil.</p></div>
-<div class="themes">${themes}</div></section>
-${tbPanel}
-<section class="panel" aria-labelledby="etat"><div><h2 id="etat">Applications</h2><p class="muted" style="margin:2px 0 0">Journal, redémarrage et stockage des données de chaque application.</p></div>${rows || `<p class="muted">Aucune application pour l'instant. <a href="/import">En ajouter une</a></p>`}</section>
-<section class="panel" aria-labelledby="cp"><div><h2 id="cp">Copie sur le téléphone</h2><p class="muted" style="margin:2px 0 0">Permet d'utiliser les applications sans le PC. Le téléphone installe une fois le certificat de ce PC (page « Copie sur le téléphone », ouverte depuis le téléphone).</p></div>
-${o.tls && o.tls.ok ? `<div class="setrow"><div class="st"><strong>Connexion sécurisée <span class="badge ok">prête</span></strong><span class="muted">Adresses : ${o.tls.hosts.filter((h) => h !== "127.0.0.1").map(esc).join(", ") || "aucune"} · valable jusqu'au ${new Date(o.tls.until).toLocaleDateString("fr-FR")}</span></div><a class="btn quiet small" href="/hub/ca.crt" download="Triviae.crt">Certificat</a></div>` : `<p class="warn">La connexion sécurisée n'a pas pu être préparée${o.tls && o.tls.error ? " : " + esc(o.tls.error) : ""}.</p>`}</section>
+<nav class="tabs" role="tablist" aria-label="Catégories de réglages">
+<button type="button" role="tab" id="t-general" data-tab="general" aria-controls="p-general">Général</button>
+<button type="button" role="tab" id="t-apps" data-tab="apps" aria-controls="p-apps">Applications</button>
+<button type="button" role="tab" id="t-secu" data-tab="secu" aria-controls="p-secu">Sécurité</button>
+<button type="button" role="tab" id="t-phone" data-tab="phone" aria-controls="p-phone">Téléphone</button>
+</nav>
+<div class="tabpanel" role="tabpanel" id="p-general" aria-labelledby="t-general">
 <section class="panel" aria-labelledby="pc"><h2 id="pc">Ce PC</h2>${
       o.canAutostart
         ? `<div class="setrow"><div class="st"><strong>Démarrer avec l'ordinateur</strong><span class="muted">Triviae se lance à l'ouverture de la session, sans rien faire.</span></div>
@@ -888,7 +915,24 @@ ${
 <button class="btn small" data-post="/hub/shortcut" data-busy="Création…" data-done="Raccourci créé ✓" data-fail="Impossible de le créer">Mettre sur le Bureau</button></div>`
         : ""
     }
-<p class="note"><span class="ni">${SIC.shield}</span><span><strong>Pas de mot de passe.</strong> Toute personne connectée à votre Wi-Fi peut ouvrir vos applications. N'exposez pas ce PC sur Internet.</span></p></section>`,
+</section>
+<section class="panel" aria-labelledby="apparence"><div><h2 id="apparence">Apparence</h2><p class="muted" style="margin:2px 0 0">Couleur de Triviae, sur ce PC et sur le téléphone. Le thème clair ou sombre suit l'appareil.</p></div>
+<div class="themes">${themes}</div></section>
+
+<section class="panel" aria-labelledby="disque"><div><h2 id="disque">Espace disque</h2><p class="muted" style="margin:2px 0 0">Pour installer une application, Triviae télécharge ses dépendances et en garde une copie (cache) pour aller plus vite la fois suivante. Ce cache est vidé automatiquement au-delà de 1 Go ; vous pouvez aussi le vider vous-même sans risque.</p></div>
+<div class="setrow"><div class="st"><strong>Cache de compilation</strong><span class="muted" id="cachesize">Calcul en cours…</span></div><button class="btn quiet small" id="cacheclear">Vider le cache</button></div></section>
+</div>
+<div class="tabpanel" role="tabpanel" id="p-apps" aria-labelledby="t-apps" hidden>
+${tbPanel}
+<section class="panel" aria-labelledby="etat"><div><h2 id="etat">Applications</h2><p class="muted" style="margin:2px 0 0">Journal, redémarrage et stockage des données de chaque application.</p></div>${rows || `<p class="muted">Aucune application pour l'instant. <a href="/import">En ajouter une</a></p>`}</section>
+</div>
+<div class="tabpanel" role="tabpanel" id="p-secu" aria-labelledby="t-secu" hidden>
+${secPanel}
+</div>
+<div class="tabpanel" role="tabpanel" id="p-phone" aria-labelledby="t-phone" hidden>
+<section class="panel" aria-labelledby="cp"><div><h2 id="cp">Copie sur le téléphone</h2><p class="muted" style="margin:2px 0 0">Permet d'utiliser les applications sans le PC. Le téléphone installe une fois le certificat de ce PC (page « Copie sur le téléphone », ouverte depuis le téléphone).</p></div>
+${o.tls && o.tls.ok ? `<div class="setrow"><div class="st"><strong>Connexion sécurisée <span class="badge ok">prête</span></strong><span class="muted">Adresses : ${o.tls.hosts.filter((h) => h !== "127.0.0.1").map(esc).join(", ") || "aucune"} · valable jusqu'au ${new Date(o.tls.until).toLocaleDateString("fr-FR")}</span></div><a class="btn quiet small" href="/hub/ca.crt" download="Triviae.crt">Certificat</a></div>` : `<p class="warn">La connexion sécurisée n'a pas pu être préparée${o.tls && o.tls.error ? " : " + esc(o.tls.error) : ""}.</p>`}</section>
+</div>`,
   );
 }
 

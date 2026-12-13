@@ -9,6 +9,7 @@ const { APPS_DIR, DATA } = require("./config");
 const apps = require("./apps");
 const zip = require("./zip");
 const builder = require("./builder");
+const cache = require("./cache");
 
 const STAGE = path.join(DATA, "import");
 const MAX_UPLOAD = 2 * 1024 ** 3;
@@ -352,7 +353,11 @@ function startBuild(token, p, opts) {
         if (path.relative(work, dest).startsWith("..")) throw fail("Chemin dangereux dans l'archive.");
         await zip.extractTo(p.file, entry, dest);
       }
-      await builder.build(job, { id, workDir: work, loose: info.loose, outDir: out });
+      try {
+        await builder.build(job, { id, workDir: work, loose: info.loose, outDir: out });
+      } finally {
+        cache.prune(); // le cache de téléchargement de npm est vidé tout seul s'il dépasse 1 Go
+      }
       const framework = info.framework || "next";
       const previous = readJson(path.join(APPS_DIR, id, "app.json"));
       fs.writeFileSync(

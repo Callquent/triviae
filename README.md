@@ -13,6 +13,14 @@ Hub Node qui héberge plusieurs applications Next.js ou Nuxt sur un PC (Windows 
   les applications ajoutées vont dans `~/.local/share/Triviae/apps` (le programme est en lecture seule dans `/opt`).
 - Archives `Triviae-complet.zip`, `Triviae.zip` et `Triviae-ubuntu.tar.gz` : versions sans installation.
 
+## Sécurité
+
+- Réseau : Triviae n'écoute que sur le réseau local ; les pages d'administration (réglages, import, journal…) ne répondent qu'au PC lui-même.
+- **Code d'accès** (Réglages > Sécurité, `hub/src/auth.js`) : s'il est défini, les autres appareils le saisissent une fois (session 90 jours, cookie
+  HttpOnly signé). Le code est stocké sous forme d'empreinte scrypt, les essais sont limités. Le PC (localhost) n'est jamais bloqué.
+- HTTPS local facultatif (certificat installable sur le téléphone) : chiffre le trafic sur le Wi-Fi.
+- Chiffrement des données au repos : à confier au système (BitLocker sous Windows, chiffrement du disque à l'installation d'Ubuntu).
+
 ## Structure
 
 - `hub/` : le code du hub

@@ -14,6 +14,8 @@ const lsstore = require("./lsstore");
 const tls = require("./tls");
 const links = require("./links");
 const linkstore = require("./linkstore");
+const auth = require("./auth");
+const cache = require("./cache");
 const SW = require("./sw");
 const { ASSETS, APPS_DIR, LOGS } = require("./config");
 const { lanAddresses } = require("./netinfo");
@@ -274,6 +276,7 @@ async function homePage(req, res, url, view = "home") {
       canShortcut: typeof win.ensureShortcut === "function",
       autostart: win.autostartOn(),
       toolbar: toolbarCfg(),
+      authOn: auth.enabled(),
       sync: sync.status(),
       storage: Object.fromEntries(apps.list().map((r) => [r.def.id, storageOn(r)])),
       data: datadir.info(),
@@ -288,6 +291,36 @@ function create({ onQuit, getPort }) {
     try {
       const url = new URL(req.url || "/", "http://hub");
       const p = url.pathname;
+
+      // Code d'accès (Réglages > Sécurité) : demandé aux appareils autres que ce PC.
+      if (!isLoopback(req) && auth.enabled()) {
+        if (p === "/hub/login" && req.method === "POST") {
+          let input = {};
+          try {
+            input = JSON.parse((await readBody(req, 1024)).toString("utf8"));
+          } catch {}
+          const r = auth.login(req, input.code, !!req.socket.encrypted);
+          return send(res, r.ok ? 200 : 401, "application/json", JSON.stringify({ ok: r.ok, wait: r.wait || 0 }), r.cookie ? { "set-cookie": r.cookie } : {});
+        }
+        const open = p === "/login" || p === "/hub/ping" || p === "/hub/ca.crt" || p.startsWith("/hub/sync/");
+        if (!open && !auth.valid(req)) {
+          if (req.method === "GET" && String(req.headers.accept || "").includes("text/html")) {
+            res.writeHead(302, { location: "/login?next=" + encodeURIComponent(req.url || "/"), "cache-control": "no-store" });
+            return res.end();
+          }
+          return send(res, 401, "application/json", JSON.stringify({ ok: false, message: "Code d'accès requis." }));
+        }
+        if (p === "/login") {
+          if (auth.valid(req)) {
+            res.writeHead(302, { location: "/", "cache-control": "no-store" });
+            return res.end();
+          }
+          return html(res, auth.loginPage(url.searchParams.get("next")));
+        }
+      } else if (p === "/login" && req.method === "GET") {
+        res.writeHead(302, { location: "/", "cache-control": "no-store" });
+        return res.end();
+      }
 
       const rec = appFor(p);
       if (rec) {
@@ -419,6 +452,7 @@ function create({ onQuit, getPort }) {
             return json(res, { ok: false, message: e.user ? e.message : "L'analyse de l'archive a échoué." }, 400);
           }
         }
+        if (p === "/hub/cache/size") return json(res, { bytes: await cache.size() });
         if (p === "/hub/import/job") return json(res, importer.jobStatus(url.searchParams.get("token")));
         if (req.method === "POST" && (p === "/hub/import/confirm" || p === "/hub/import/cancel")) {
           let input = {};
@@ -528,6 +562,21 @@ function create({ onQuit, getPort }) {
             state.update({ toolbar: next });
             return json(res, { ok: true, toolbar: next });
           }
+          if (p === "/hub/auth/set" || p === "/hub/auth/clear" || p === "/hub/auth/logout") {
+            let b = {};
+            try {
+              b = JSON.parse((await readBody(req, 1024)).toString("utf8"));
+            } catch {}
+            try {
+              if (p === "/hub/auth/set") auth.setCode(b.code);
+              else if (p === "/hub/auth/clear") auth.clearCode();
+              else auth.logoutAll();
+            } catch (e) {
+              return json(res, { ok: false, message: e.message }, 400);
+            }
+            return json(res, { ok: true, enabled: auth.enabled() });
+          }
+          if (p === "/hub/cache/clear") return json(res, { ok: true, freed: await cache.clear() });
           if (p === "/hub/shortcut") return json(res, { ok: !!win.ensureShortcut(true) });
           if (p === "/hub/autostart") return json(res, { on: win.setAutostart(!win.autostartOn()) });
           if (p === "/hub/quit") {
@@ -553,6 +602,7 @@ function create({ onQuit, getPort }) {
 
   // WebSocket éventuels des applications : on relaie le flux tel quel.
   server.on("upgrade", (req, socket, head) => {
+    if (!isLoopback(req) && auth.enabled() && !auth.valid(req)) return socket.destroy();
     const rec = appFor(req.url || "");
     if (!rec || rec.status !== "running") return socket.destroy();
     const net = require("net");
