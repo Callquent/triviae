@@ -432,6 +432,11 @@ addEventListener('hashchange',()=>{const t=tabOf(decodeURIComponent(location.has
 const fmt=n=>n>=1073741824?(n/1073741824).toFixed(1).replace('.',',')+' Go':n>=1048576?Math.round(n/1048576)+' Mo':n>0?'moins de 1 Mo':'vide';
 const load=async()=>{try{const j=await (await fetch('/hub/cache/size')).json();e.textContent=fmt(j.bytes);b.disabled=!j.bytes}catch(x){e.textContent='Indisponible'}};
 b.addEventListener('click',async()=>{b.disabled=true;e.textContent='Suppression…';try{await fetch('/hub/cache/clear',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})}catch(x){}load()});load()})();
+(()=>{const post=(u,b)=>fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b||{})}).then(r=>r.json());const msg=document.getElementById('pushmsg');
+for(const e of document.querySelectorAll('[data-pswitch]'))e.addEventListener('click',()=>post('/hub/push/config',{app:e.dataset.pswitch,enabled:e.dataset.v==='1'}).then(()=>location.reload()));
+for(const e of document.querySelectorAll('[data-papp]'))e.addEventListener('change',()=>{if(e.value)post('/hub/push/config',{app:e.dataset.papp,time:e.value}).then(j=>{if(msg)msg.textContent=j.ok?'Heure enregistrée.':(j.message||'Échec.')})});
+for(const e of document.querySelectorAll('[data-pdel]'))e.addEventListener('click',()=>post('/hub/push/remove',{id:e.dataset.pdel}).then(()=>location.reload()));
+const t=document.getElementById('pushtest');if(t)t.addEventListener('click',()=>{t.disabled=true;msg.textContent='Envoi…';post('/hub/push/test').then(j=>{msg.textContent=j.sent?'Test envoyé à '+j.sent+' appareil'+(j.sent>1?'s':'')+'.':'Rien n’a pu être remis (Internet est-il disponible sur ce PC ?).';t.disabled=false}).catch(()=>{msg.textContent='Échec.';t.disabled=false})})})();
 (()=>{const m=document.getElementById('authmsg');const go=async(u,b,ok)=>{try{const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b||{})});const j=await r.json();if(j.ok){if(ok)ok();else location.reload()}else if(m)m.textContent=j.message||'Échec.'}catch(e){if(m)m.textContent='Triviae ne répond pas.'}};
 const s=document.getElementById('authset');if(s)s.addEventListener('click',()=>go('/hub/auth/set',{code:document.getElementById('authcode').value}));
 const l=document.getElementById('authlogout');if(l)l.addEventListener('click',()=>go('/hub/auth/logout',{},()=>{m.textContent='Tous les appareils devront ressaisir le code.'}));
@@ -888,6 +893,18 @@ ${o.authOn ? `<p class="note"><span class="ni">${SIC.shield}</span><span><strong
 <div class="row"><input id="authcode" class="inp" type="password" autocomplete="new-password" minlength="4" maxlength="64" placeholder="Nouveau code"><button class="btn small" id="authset">${o.authOn ? "Changer" : "Activer"}</button></div></div>
 ${o.authOn ? `<div class="row"><button class="btn quiet small" id="authlogout">Déconnecter tous les appareils</button><button class="btn quiet small" id="authclear">Supprimer le code</button></div>` : ""}
 <p class="muted" id="authmsg" role="status" style="margin:0"></p></section>`;
+  const pu = o.push || { apps: [], devices: [] };
+  const fmtDate = (t) => new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+  const pushApps = pu.apps.length
+    ? pu.apps.map((a) => `<div class="setrow"><div class="st"><strong>${esc(a.name)}</strong><span class="muted">Résumé du jour envoyé chaque jour à l'heure choisie${a.lastError ? ` · <span style="color:#c0392b">${esc(a.lastError)}</span>` : ""}</span></div>
+<div class="row" style="flex-wrap:nowrap"><input class="inp pt" type="time" value="${esc(a.time)}" data-papp="${esc(a.id)}" aria-label="Heure d'envoi pour ${esc(a.name)}" style="flex:none;width:7.5rem"><button class="switch ${a.enabled ? "on" : ""}" role="switch" aria-checked="${a.enabled ? "true" : "false"}" aria-label="Notifications de ${esc(a.name)}" data-pswitch="${esc(a.id)}" data-v="${a.enabled ? "0" : "1"}"><span class="knob"></span></button></div></div>`).join("")
+    : `<p class="muted" style="margin:0">Aucune application en marche ne propose de notifications pour l'instant.</p>`;
+  const pushDev = pu.devices.length
+    ? pu.devices.map((d) => `<div class="setrow"><div class="st"><strong>${esc(d.label)}</strong><span class="muted">Activé le ${fmtDate(d.createdAt)}</span></div><button class="btn quiet small" data-pdel="${esc(d.id)}">Retirer</button></div>`).join("")
+    : `<p class="muted" style="margin:0">Aucun appareil. Sur le téléphone, ouvrez la page « Notifications » de Triviae et touchez « Activer ».</p>`;
+  const pushPanel = `<section class="panel" aria-labelledby="pushapps"><div><h2 id="pushapps">Notifications des applications</h2><p class="muted" style="margin:2px 0 0">Un seul réglage pour toutes vos applications : activez celles dont vous voulez recevoir le résumé du jour.</p></div>${pushApps}</section>
+<section class="panel" aria-labelledby="pushdev"><div><h2 id="pushdev">Appareils</h2><p class="muted" style="margin:2px 0 0">Les téléphones et ordinateurs qui reçoivent les notifications. Ils s'ajoutent depuis la page « Notifications » ouverte sur l'appareil, en connexion sécurisée (https).</p></div>${pushDev}
+<div class="row"><button class="btn small" id="pushtest" ${pu.devices.length ? "" : "disabled"}>Envoyer un test</button><span class="muted" id="pushmsg" role="status"></span></div></section>`;
   const themes = Object.entries(THEMES)
     .map(([k, t]) => `<button class="sw2" data-theme="${k}" aria-pressed="${k === currentTheme}"><span class="prev" style="--c:${t.color}"><i></i><i></i><i></i></span><span class="lb">${t.label}</span><span class="ck">${SIC.check}</span></button>`)
     .join("");
@@ -899,6 +916,7 @@ ${o.setup.firewall === "declined" ? `<p class="warn">Le pare-feu n'a pas été c
 <nav class="tabs" role="tablist" aria-label="Catégories de réglages">
 <button type="button" role="tab" id="t-general" data-tab="general" aria-controls="p-general">Général</button>
 <button type="button" role="tab" id="t-apps" data-tab="apps" aria-controls="p-apps">Applications</button>
+<button type="button" role="tab" id="t-notif" data-tab="notif" aria-controls="p-notif">Notifications</button>
 <button type="button" role="tab" id="t-secu" data-tab="secu" aria-controls="p-secu">Sécurité</button>
 <button type="button" role="tab" id="t-phone" data-tab="phone" aria-controls="p-phone">Téléphone</button>
 </nav>
@@ -925,6 +943,9 @@ ${
 <div class="tabpanel" role="tabpanel" id="p-apps" aria-labelledby="t-apps" hidden>
 ${tbPanel}
 <section class="panel" aria-labelledby="etat"><div><h2 id="etat">Applications</h2><p class="muted" style="margin:2px 0 0">Journal, redémarrage et stockage des données de chaque application.</p></div>${rows || `<p class="muted">Aucune application pour l'instant. <a href="/import">En ajouter une</a></p>`}</section>
+</div>
+<div class="tabpanel" role="tabpanel" id="p-notif" aria-labelledby="t-notif" hidden>
+${pushPanel}
 </div>
 <div class="tabpanel" role="tabpanel" id="p-secu" aria-labelledby="t-secu" hidden>
 ${secPanel}
@@ -990,6 +1011,37 @@ btn.addEventListener('click',function(){
 </script>`;
 
 /** Page « Copie sur le téléphone » (ouverte depuis le téléphone). */
+/** Page « Notifications » (ouverte depuis le téléphone) : active les notifications de Triviae sur cet appareil. */
+function notificationsPage() {
+  const body = `<main id="contenu"><p><a class="btn quiet small" href="/">‹ Triviae</a></p>
+<div class="page-head"><h1>Notifications</h1><p class="muted">Recevez sur cet appareil les rappels de vos applications (par exemple la liste du jour de l'agenda), même quand Triviae n'est pas ouvert. Les applications concernées se choisissent sur le PC, dans Réglages > Notifications.</p></div>
+<section class="panel" id="n-http" hidden><h2>Version sécurisée nécessaire</h2><p class="muted" style="margin:0">Les notifications exigent la connexion sécurisée (https). Installez d'abord le certificat du PC, comme pour la copie hors ligne.</p>
+<div class="row"><a class="btn" id="n-go" href="#">Ouvrir la version sécurisée</a><a class="btn quiet" href="/offline">Installer le certificat</a></div></section>
+<section class="panel" id="n-https" hidden><h2>Cet appareil</h2>
+<p id="n-state" class="muted" style="margin:0">Vérification…</p>
+<div class="row"><button class="btn" id="n-on" disabled>Activer les notifications ici</button><button class="btn quiet" id="n-off" hidden>Désactiver ici</button><button class="btn quiet" id="n-test" hidden>Envoyer un test</button></div>
+<p id="n-msg" class="muted" role="status" style="margin:0"></p></section></main>
+<script>(function(){var $=function(i){return document.getElementById(i)};
+if(location.protocol!=='https:'){$('n-http').hidden=false;$('n-go').href='https://'+location.host+'/notifications';return}
+$('n-https').hidden=false;
+var st=$('n-state'),on=$('n-on'),off=$('n-off'),tst=$('n-test'),msg=$('n-msg');
+if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){st.textContent='Ce navigateur ne gère pas les notifications. Sur iPhone : iOS 16.4 minimum et Triviae ajouté à l\\u2019écran d\\u2019accueil.';return}
+function b64(s){var p='='.repeat((4-s.length%4)%4),r=(s+p).replace(/-/g,'+').replace(/_/g,'/'),a=atob(r),o=new Uint8Array(a.length);for(var i=0;i<a.length;i++)o[i]=a.charCodeAt(i);return o}
+function post(u,b){return fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b||{})}).then(function(r){return r.json()})}
+function reg(){return navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(function(){return navigator.serviceWorker.ready})}
+function show(sub){if(sub){st.textContent='Notifications activées sur cet appareil.';st.className='badge ok';on.hidden=true;off.hidden=false;tst.hidden=false}else{st.textContent=Notification.permission==='denied'?'Notifications bloquées pour ce site : autorisez-les dans les réglages du navigateur.':'Notifications désactivées sur cet appareil.';st.className='muted';on.hidden=false;on.disabled=Notification.permission==='denied';off.hidden=true;tst.hidden=true}}
+reg().then(function(r){return r.pushManager.getSubscription()}).then(show).catch(function(e){st.textContent='Impossible de préparer les notifications : '+(e&&e.message||e)});
+on.addEventListener('click',function(){on.disabled=true;msg.textContent='';
+  Notification.requestPermission().then(function(p){if(p!=='granted')throw new Error('Autorisation refusée.');return reg()})
+  .then(function(r){return fetch('/hub/push/key').then(function(x){return x.json()}).then(function(k){return r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k.key)})})})
+  .then(function(sub){var ua=navigator.userAgent,n=/Android/.test(ua)?'Téléphone Android':/iPhone|iPad/.test(ua)?'iPhone / iPad':/Windows/.test(ua)?'PC Windows':/Linux/.test(ua)?'PC Linux':/Mac/.test(ua)?'Mac':'Appareil';return post('/hub/push/subscribe',{subscription:sub.toJSON(),label:n}).then(function(j){if(!j.ok)throw new Error(j.message||'Refusé.');show(sub)})})
+  .catch(function(e){msg.textContent='Échec : '+(e&&e.message||e);on.disabled=false})});
+off.addEventListener('click',function(){reg().then(function(r){return r.pushManager.getSubscription()}).then(function(sub){if(!sub)return show(null);return post('/hub/push/unsubscribe',{endpoint:sub.endpoint}).then(function(){return sub.unsubscribe()}).then(function(){show(null)})}).catch(function(e){msg.textContent='Échec : '+(e&&e.message||e)})});
+tst.addEventListener('click',function(){msg.textContent='Envoi…';post('/hub/push/test').then(function(j){msg.textContent=j.sent?'Notification envoyée.':'Rien n\\u2019a pu être remis ('+(j.devices||0)+' appareil(s)).'}).catch(function(){msg.textContent='Triviae ne répond pas.'})});
+})();</script>`;
+  return layout("Notifications", body);
+}
+
 function offlinePage(o) {
   const body = `<main id="contenu"><p><a class="btn quiet small" href="/">‹ Triviae</a></p>
 <div class="page-head"><h1>Copie sur le téléphone</h1><p class="muted">Gardez vos applications utilisables sans le PC : le téléphone enregistre une copie des pages et de vos données. Les modifications faites hors ligne partent vers le PC dès qu'il est de nouveau joignable.</p></div>
@@ -1056,4 +1108,4 @@ body{background:#0e1218}
   );
 }
 
-module.exports = { linksPage, offlinePage, setTheme, getTheme, importPage, home, syncPage, settingsPage, waiting, notFound, log, statusOf };
+module.exports = { linksPage, offlinePage, notificationsPage, setTheme, getTheme, importPage, home, syncPage, settingsPage, waiting, notFound, log, statusOf };

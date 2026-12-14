@@ -150,6 +150,7 @@ async function main() {
   if (!datadir.check()) console.log("\n  Dossier de données inaccessible : " + datadir.getProblem() + "\n");
   require("./tray").start(actualPort, !silent);
   setTimeout(() => require("./cache").prune(), 20_000).unref();
+  require("./push").start();
   apps.setHubPort(actualPort);
   apps.scan();
   sync.startDiscovery(actualPort);

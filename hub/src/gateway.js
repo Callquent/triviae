@@ -16,6 +16,7 @@ const links = require("./links");
 const linkstore = require("./linkstore");
 const auth = require("./auth");
 const cache = require("./cache");
+const push = require("./push");
 const SW = require("./sw");
 const { ASSETS, APPS_DIR, LOGS } = require("./config");
 const { lanAddresses } = require("./netinfo");
@@ -277,6 +278,7 @@ async function homePage(req, res, url, view = "home") {
       autostart: win.autostartOn(),
       toolbar: toolbarCfg(),
       authOn: auth.enabled(),
+      push: view === "settingsPage" ? await push.overview() : undefined,
       sync: sync.status(),
       storage: Object.fromEntries(apps.list().map((r) => [r.def.id, storageOn(r)])),
       data: datadir.info(),
@@ -345,6 +347,22 @@ function create({ onQuit, getPort }) {
         const b = String(url.searchParams.get("b") || "");
         if (!/^\/apps\/[a-z0-9-]+$/.test(b)) return send(res, 400, "text/plain", "");
         return send(res, 200, "application/javascript; charset=utf-8", pathShim(b) + backTab());
+      }
+      if (p === "/notifications" && req.method === "GET") return html(res, pages.notificationsPage({}));
+      if (p === "/hub/push/key" && req.method === "GET") return json(res, { key: push.publicKey() });
+      if (p === "/hub/push/subscribe" || p === "/hub/push/unsubscribe") {
+        if (req.method !== "POST") return send(res, 405, "text/plain", "");
+        let b = {};
+        try {
+          b = JSON.parse((await readBody(req, 8192)).toString("utf8"));
+        } catch {}
+        try {
+          if (p === "/hub/push/subscribe") push.addDevice(b.subscription, b.label);
+          else push.removeDevice(String((b.endpoint) || ""));
+        } catch (e) {
+          return json(res, { ok: false, message: e.message }, 400);
+        }
+        return json(res, { ok: true });
       }
       if (p === "/offline" && req.method === "GET") return html(res, pages.offlinePage({}));
       if (p === "/offline/apps.json") {
@@ -577,6 +595,24 @@ function create({ onQuit, getPort }) {
             return json(res, { ok: true, enabled: auth.enabled() });
           }
           if (p === "/hub/cache/clear") return json(res, { ok: true, freed: await cache.clear() });
+          if (p === "/hub/notify" || p === "/hub/push/config" || p === "/hub/push/test" || p === "/hub/push/remove") {
+            let b = {};
+            try {
+              b = JSON.parse((await readBody(req, 8192)).toString("utf8"));
+            } catch {}
+            try {
+              if (p === "/hub/notify") return json(res, { ok: true, ...(await push.notifyFromApp(String(b.app || ""), b)) });
+              if (p === "/hub/push/config") push.configureApp(String(b.app || ""), b);
+              else if (p === "/hub/push/remove") push.removeDevice(String(b.id || ""));
+              else {
+                const r = await push.sendAll({ title: "Triviae", body: "Les notifications fonctionnent.", tag: "triviae-test", url: "/" });
+                return json(res, { ok: true, ...r });
+              }
+            } catch (e) {
+              return json(res, { ok: false, message: e.message }, 400);
+            }
+            return json(res, { ok: true });
+          }
           if (p === "/hub/shortcut") return json(res, { ok: !!win.ensureShortcut(true) });
           if (p === "/hub/autostart") return json(res, { on: win.setAutostart(!win.autostartOn()) });
           if (p === "/hub/quit") {

@@ -61,3 +61,7 @@ Source : `tools/commun/guide-ajouter-application.html`. Le PDF livré dans les p
 - `git tag v1.0.0 && git push --tags` : le workflow `.github/workflows/paquets.yml` fabrique `Triviae.zip`, `Triviae-complet.zip` et `Triviae-ubuntu.tar.gz` et les joint à une Release.
 - Les paquets ne sont jamais versionnés dans le dépôt (`build/` et `*.zip` sont ignorés).
 - Aucune licence n'est fournie : à ajouter (fichier `LICENSE`) avant de rendre le dépôt public.
+
+## Notifications
+
+Triviae centralise les notifications du téléphone (Web Push) : clés, appareils et réglages dans `DATA/notifications.json`, page téléphone `/notifications`, réglages dans Réglages > Notifications. Une application expose `GET /api/digest` (`{title, body}` ou `{}`) pour son résumé quotidien, ou appelle `POST /hub/notify` (PC local uniquement) pour une notification immédiate.

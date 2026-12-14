@@ -2,7 +2,7 @@
 // Réseau d'abord (les données restent fraîches), copie locale si le PC est injoignable.
 module.exports = `
 var V = "ma-copie-v1";
-var SKIP = /^\\/(hub\\/(?!icon)|synchronisation|importer|reglages|sync|import|settings|sw\\.js|offline\\/)/;
+var SKIP = /^\\/(hub\\/(?!icon)|synchronisation|importer|reglages|sync|import|settings|notifications|sw\\.js|offline\\/)/;
 self.addEventListener("install", function (e) { self.skipWaiting(); });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== V; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));
@@ -44,5 +44,21 @@ self.addEventListener("fetch", function (e) {
       });
     })
   );
+});
+
+self.addEventListener("push", function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Triviae", {
+    body: d.body || "", tag: d.tag || "triviae", icon: "/hub/icon-192.png", badge: "/hub/icon-192.png", data: { url: d.url || "/" }
+  }));
+});
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  var url = new URL((e.notification.data && e.notification.data.url) || "/", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) if (list[i].url.indexOf(url) === 0 && "focus" in list[i]) return list[i].focus();
+    return self.clients.openWindow(url);
+  }));
 });
 `;
