@@ -8,7 +8,7 @@ self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== V; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));
 });
 function offline() {
-  return new Response("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Hors ligne</title><body style='font:16px system-ui;padding:24px;max-width:36em;margin:auto'><h1>Pas de connexion au PC</h1><p>Cette page n\\u2019est pas dans la copie du t\\u00e9l\\u00e9phone. Revenez sur le Wi-Fi de la maison, ou ouvrez <a href='/'>Triviae</a> pour voir ce qui est disponible.</p>", { status: 503, headers: { "content-type": "text/html; charset=utf-8" } });
+  return new Response("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Triviae non connect\\u00e9</title><body style='font:16px system-ui;padding:24px;max-width:36em;margin:auto'><h1>Triviae n\\u2019est pas connect\\u00e9</h1><p>Le PC est \\u00e9teint, Triviae est ferm\\u00e9 ou le t\\u00e9l\\u00e9phone n\\u2019est plus sur le Wi-Fi de la maison. Cette page n\\u2019est pas dans la copie du t\\u00e9l\\u00e9phone.</p><p><button onclick='location.reload()' style='font:inherit;padding:10px 18px'>R\\u00e9essayer</button> <a href='/'>Triviae</a></p><script>setInterval(function(){fetch('/hub/ping',{cache:'no-store'}).then(function(r){if(r.ok)location.reload()}).catch(function(){})},5000)</script>", { status: 503, headers: { "content-type": "text/html; charset=utf-8" } });
 }
 self.addEventListener("fetch", function (e) {
   var r = e.request;

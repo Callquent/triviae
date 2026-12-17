@@ -39,6 +39,7 @@ ${THEME_CSS}
 main{max-width:880px;margin:0 auto;padding:28px 16px 48px;display:grid;gap:28px}
 h1,h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:700;letter-spacing:-.01em;margin:0;line-height:1.15}h1{font-size:2rem}h2{font-size:1.3rem}
 p{margin:0}.muted{color:var(--muted)}a{color:var(--g7)}
+.search{position:relative;margin:0 0 14px;max-width:520px}.search svg{position:absolute;left:14px;top:50%;width:18px;height:18px;margin-top:-9px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;pointer-events:none}.search input{width:100%;box-sizing:border-box;height:46px;padding:0 14px 0 42px;border:1px solid var(--line);border-radius:23px;background:var(--surface);color:var(--ink);font:inherit}.search input:focus{outline:2px solid var(--g7);outline-offset:1px}[hidden]{display:none!important}
 .tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));list-style:none;margin:0;padding:0}
 .tile{background:var(--surface);border-radius:18px;box-shadow:0 0 0 1px var(--line);padding:16px;display:grid;gap:12px;align-content:start}
 .tile header{display:flex;gap:12px;align-items:center}.tile img,.ph{width:52px;height:52px;border-radius:13px;background:var(--g1);flex:none;object-fit:cover}
@@ -220,8 +221,10 @@ details summary{cursor:pointer;font-weight:600}pre{background:var(--g1);padding:
 function layout(title, body, extraHead = "") {
   return `<!doctype html><html lang="fr" data-theme="${currentTheme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="theme-color" content="${THEMES[currentTheme].color}"><link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/hub/icon-192.png"><link rel="apple-touch-icon" href="/hub/icon-192.png"><style>${CSS}</style>${extraHead}</head><body>${body}</body></html>`;
+<link rel="icon" href="/hub/icon-192.png"><link rel="apple-touch-icon" href="/hub/icon-192.png"><style>${CSS}</style>${extraHead}</head><body>${body}<script>${LINKBAR}</script></body></html>`;
 }
+
+const LINKBAR = require("./linkbar");
 
 const SIC = {
   drive: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M5.5 14l2-8.5A2 2 0 0 1 9.4 4h5.2a2 2 0 0 1 1.9 1.5l2 8.5"/><path d="M7 17h.01M11 17h4"/></svg>',
@@ -711,10 +714,22 @@ function home(o) {
     ? `<ul class="tiles">${o.apps.map((r) => tile(r, o.local)).join("")}${addTile}</ul>`
     : `<div class="panel" style="justify-items:start"><h2>Aucune application pour l'instant</h2><p class="muted">Importez le .zip de votre projet Next.js ou Nuxt : il est installé et démarré automatiquement.</p>${o.local ? `<a class="btn" href="/import">Ajouter une application</a>` : ""}</div>`;
 
+  const search = o.apps.length > 1
+    ? `<div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Rechercher une application…" aria-label="Rechercher une application" autocomplete="off" enterkeyhint="search"></div>`
+    : "";
+  const searchJs = `<script>(function(){var q=document.getElementById('q');if(!q)return;var tiles=[].slice.call(document.querySelectorAll('li.tile')),none=document.getElementById('noresult'),add=document.querySelector('.tile-add');
+function norm(s){return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+var idx=tiles.map(function(t){return norm(t.textContent)});
+function f(){var v=norm(q.value).trim(),n=0;tiles.forEach(function(t,i){var ok=!v||idx[i].indexOf(v)>=0;t.hidden=!ok;if(ok)n++});if(add&&add.parentNode)add.parentNode.hidden=!!v;none.hidden=!v||n>0}
+q.addEventListener('input',f);
+q.addEventListener('keydown',function(e){if(e.key==='Escape'){q.value='';f()}if(e.key==='Enter'){var t=tiles.filter(function(x){return !x.hidden});if(t.length===1){var a=t[0].querySelector('h3 a');if(a)location.href=a.href}}});
+document.addEventListener('keydown',function(e){if(e.key==='/'&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName)){e.preventDefault();q.focus()}});
+})();</script>`;
   return shell(
     o,
     "apps",
-    `<div class="head-row"><div class="page-head"><h1>${o.apps.length ? o.apps.length + (o.apps.length > 1 ? " applications" : " application") : "Aucune application"}</h1><p class="muted">Toutes vos applications sur ce PC, accessibles depuis le téléphone.</p></div>${o.local ? `<button class="phone-cta" id="phoneopen" type="button"><span class="ic">${PHONE_ICON}</span><span class="tx"><b>Ouvrir sur le téléphone</b><small>QR code · adresse</small></span></button>` : ""}</div>${tiles}${o.local ? "" : `<a class="offl" href="/hors-ligne"><span class="ic" aria-hidden="true">${PHONE_ICON}</span><span><b>Copie sur le téléphone</b><small>Utiliser les applications sans le PC</small></span></a>`}`,
+    `<div class="head-row"><div class="page-head"><h1>${o.apps.length ? o.apps.length + (o.apps.length > 1 ? " applications" : " application") : "Aucune application"}</h1><p class="muted">Toutes vos applications sur ce PC, accessibles depuis le téléphone.</p></div>${o.local ? `<button class="phone-cta" id="phoneopen" type="button"><span class="ic">${PHONE_ICON}</span><span class="tx"><b>Ouvrir sur le téléphone</b><small>QR code · adresse</small></span></button>` : ""}</div>${search}${tiles}<p class="muted" id="noresult" hidden role="status">Aucune application ne correspond.</p>${o.local ? "" : `<a class="offl" href="/hors-ligne"><span class="ic" aria-hidden="true">${PHONE_ICON}</span><span><b>Copie sur le téléphone</b><small>Utiliser les applications sans le PC</small></span></a>`}`,
+    searchJs,
   );
 }
 

@@ -17,6 +17,7 @@ const linkstore = require("./linkstore");
 const auth = require("./auth");
 const cache = require("./cache");
 const push = require("./push");
+const linkbar = require("./linkbar");
 const SW = require("./sw");
 const { ASSETS, APPS_DIR, LOGS } = require("./config");
 const { lanAddresses } = require("./netinfo");
@@ -201,7 +202,7 @@ function proxy(req, res, rec) {
           let page = raw.toString("utf8");
           // Si l'application impose une politique de sécurité (CSP), un script en ligne serait bloqué : on le charge alors depuis le hub.
           const csp = !!(up.headers["content-security-policy"] || /<meta[^>]+http-equiv=["']?content-security-policy/i.test(page));
-          const code = pathShim(rec.def.basePath) + backTab();
+          const code = pathShim(rec.def.basePath) + backTab() + linkbar;
           const tag = (csp ? `<script src="/hub/inject.js?b=${encodeURIComponent(rec.def.basePath)}"></script>` : `<script>${code}</script>`) + (storageOn(rec) ? lsstore.injection(rec.def.id, rec.def.basePath) : "");
           page = /<head[^>]*>/i.test(page) ? page.replace(/<head[^>]*>/i, (m) => m + tag) : tag + page;
           const out = Buffer.from(page, "utf8");
@@ -346,7 +347,7 @@ function create({ onQuit, getPort }) {
       if (p === "/hub/inject.js" && req.method === "GET") {
         const b = String(url.searchParams.get("b") || "");
         if (!/^\/apps\/[a-z0-9-]+$/.test(b)) return send(res, 400, "text/plain", "");
-        return send(res, 200, "application/javascript; charset=utf-8", pathShim(b) + backTab());
+        return send(res, 200, "application/javascript; charset=utf-8", pathShim(b) + backTab() + linkbar);
       }
       if (p === "/notifications" && req.method === "GET") return html(res, pages.notificationsPage({}));
       if (p === "/hub/push/key" && req.method === "GET") return json(res, { key: push.publicKey() });
