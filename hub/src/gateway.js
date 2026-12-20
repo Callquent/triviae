@@ -111,7 +111,7 @@ function storageOn(rec) {
 // interrogerait alors la racine du hub (404). Ce petit script ajoute le préfixe aux requêtes vers le même site.
 function pathShim(basePath) {
   const B = JSON.stringify(basePath);
-  return `(function(){var B=${B},O=location.origin;function fix(u){if(typeof u!=="string")return u;if(u.indexOf(O+"/")===0)u=u.slice(O.length);if(u.charAt(0)==="/"&&u.charAt(1)!=="/"&&u!==B&&u.indexOf(B+"/")!==0&&u.indexOf(B+"?")!==0&&u.indexOf(B+"#")!==0)return B+u;return u}
+  return `(function(){var B=${B},O=location.origin;function fix(u){if(typeof u!=="string")return u;if(u.indexOf(O+"/")===0)u=u.slice(O.length);if(u.charAt(0)==="/"&&u.charAt(1)!=="/"&&u.indexOf("/hub/")!==0&&u!==B&&u.indexOf(B+"/")!==0&&u.indexOf(B+"?")!==0&&u.indexOf(B+"#")!==0)return B+u;return u}
 var f=window.fetch;if(f)window.fetch=function(i,o){try{if(typeof i==="string")i=fix(i);else if(typeof Request!=="undefined"&&i instanceof Request){var l=new URL(i.url);if(l.origin===O){var a=l.pathname+l.search,b=fix(a);if(a!==b)i=new Request(O+b,i)}}}catch(e){}return f.call(this,i,o)};
 var x=window.XMLHttpRequest&&XMLHttpRequest.prototype.open;if(x)XMLHttpRequest.prototype.open=function(m,u){try{arguments[1]=fix(typeof u==="string"?u:String(u))}catch(e){}return x.apply(this,arguments)}})();`;
 }
