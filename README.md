@@ -1,67 +1,138 @@
-# Triviae — sources
+# Triviae
 
-Hub Node qui héberge plusieurs applications Next.js ou Nuxt sur un PC (Windows ou Ubuntu) et les rend utilisables depuis le téléphone.
+**Vos applications Next.js et Nuxt, hébergées sur votre PC et utilisables depuis votre téléphone.**
 
-## Ce que reçoivent les utilisateurs
+Triviae est un hub Node pour Windows et Ubuntu : il installe vos applications, les démarre, les surveille et les rend accessibles sur le réseau local.
 
-- **Windows** : `Triviae-Setup.exe` (installeur Inno Setup, `tools/windows/triviae.iss`) : installation dans le profil de
-  l'utilisateur, sans mot de passe administrateur, raccourcis Menu Démarrer et Bureau, démarrage avec Windows en option,
-  désinstallation par « Applications et fonctionnalités ». `Triviae.exe` n'ouvre aucune fenêtre noire (sous-système
-  fenêtré, `hub/make-gui.py`) ; une icône de zone de notification (`hub/src/tray.js`) permet d'ouvrir et de quitter.
-  Fabriqué par GitHub Actions (job `installeur`, il faut Windows).
-- **Ubuntu / Debian** : `triviae_<version>_amd64.deb` (`scripts/package-deb.sh`) : Node inclus, entrée de menu, icône ;
-  les applications ajoutées vont dans `~/.local/share/Triviae/apps` (le programme est en lecture seule dans `/opt`).
-- Archives `Triviae-complet.zip`, `Triviae.zip` et `Triviae-ubuntu.tar.gz` : versions sans installation.
+![Page d’accueil de Triviae avec quatre applications en ligne](docs/captures/accueil.png)
+
+*Les captures montrent des applications de démonstration et une adresse réseau d’exemple.*
+
+## Sommaire
+
+- [Fonctionnalités](#fonctionnalités)
+- [Installation](#installation)
+- [Utilisation](#utilisation)
+- [Sécurité](#sécurité)
+- [Développement](#développement)
+
+## Fonctionnalités
+
+- **Import d’un `.zip`** : projet Next.js ou Nuxt, fichiers en vrac ou application déjà compilée.
+- **Accès depuis le téléphone** par QR code, avec une copie utilisable sans le PC.
+- **Liens entre applications** qui échangent des données.
+- **Synchronisation** des données entre Windows et Ubuntu, ou entre plusieurs PC.
+- **Notifications** sur le téléphone (Web Push).
+- **Prisma + SQLite** : base créée dans le dossier de données et complétée au démarrage.
+
+## Installation
+
+| Système | Fichier | À savoir |
+| --- | --- | --- |
+| Windows | `Triviae-Setup.exe` | Sans mot de passe administrateur. Raccourcis Menu Démarrer et Bureau, démarrage avec Windows en option. |
+| Ubuntu / Debian | `triviae_<version>_amd64.deb` | Node inclus, entrée de menu et icône. |
+| Sans installation | `Triviae.zip`, `Triviae-complet.zip`, `Triviae-ubuntu.tar.gz` | Décompresser puis lancer. |
+
+Sous Windows, l’icône de la zone de notification permet d’ouvrir et de quitter Triviae, qui n’affiche aucune fenêtre noire. Sous Linux avec le paquet `.deb`, les applications ajoutées vont dans `~/.local/share/Triviae/apps` (le programme est en lecture seule dans `/opt`).
+
+## Utilisation
+
+### 1. Ajouter une application
+
+Cliquez sur **Ajouter**, déposez le `.zip`, vérifiez, puis installez. Une connexion Internet est nécessaire lorsqu’il faut compiler le projet.
+
+![Écran d’import d’une application](docs/captures/import.png)
+
+Le guide détaillé est livré dans les paquets : `AJOUTER-UNE-APPLICATION.pdf`.
+
+### 2. Ouvrir sur le téléphone
+
+Connectez le téléphone au même Wi-Fi que le PC, cliquez sur **Téléphone**, puis scannez le QR code.
+
+![QR code pour ouvrir Triviae sur le téléphone](docs/captures/qr.png)
+
+<p align="center">
+  <img src="docs/captures/tel-accueil.png" width="300" alt="Triviae affiché sur un téléphone">
+</p>
+
+### 3. Relier les applications
+
+La page **Liens** montre quelles applications échangent des données. Ici, l’agenda rassemble les dates des trois autres.
+
+![Schéma des liens entre applications](docs/captures/liens.png)
+
+### 4. Synchroniser les données
+
+Sur un PC à double démarrage, choisissez un dossier de données commun à Windows et Ubuntu. Entre plusieurs PC, utilisez l’onglet **Plusieurs PC**.
+
+![Page de synchronisation](docs/captures/synchro.png)
+
+### 5. Régler Triviae
+
+Démarrage automatique, couleur, applications, notifications, code d’accès et téléphone. Les réglages ne sont visibles que depuis le PC.
+
+![Page des réglages](docs/captures/reglages.png)
 
 ## Sécurité
 
-- Réseau : Triviae n'écoute que sur le réseau local ; les pages d'administration (réglages, import, journal…) ne répondent qu'au PC lui-même.
-- **Code d'accès** (Réglages > Sécurité, `hub/src/auth.js`) : s'il est défini, les autres appareils le saisissent une fois (session 90 jours, cookie
-  HttpOnly signé). Le code est stocké sous forme d'empreinte scrypt, les essais sont limités. Le PC (localhost) n'est jamais bloqué.
-- HTTPS local facultatif (certificat installable sur le téléphone) : chiffre le trafic sur le Wi-Fi.
-- Chiffrement des données au repos : à confier au système (BitLocker sous Windows, chiffrement du disque à l'installation d'Ubuntu).
+- **Réseau local uniquement.** Les pages d’administration (réglages, import, journal…) ne répondent qu’au PC.
+- **Code d’accès** facultatif (*Réglages > Sécurité*) : saisi une fois par appareil (session de 90 jours, cookie `HttpOnly` signé), stocké sous forme d’empreinte scrypt, essais limités. Le PC n’est jamais bloqué.
+- **HTTPS local** facultatif, avec un certificat à installer sur le téléphone. Il est nécessaire pour les notifications.
+- **Données au repos** : leur chiffrement est à confier au système (BitLocker, chiffrement du disque sous Ubuntu).
 
-## Structure
+## Développement
 
-- `hub/` : le code du hub
-  - `src/` : serveur (passerelle, supervision des applications, import/compilation, pages, synchronisation, HTTPS local…)
-  - `assets/` : icônes
-  - `watchdog.js` : chargé dans chaque application (arrêt avec le hub, alias de modules)
-  - `launcher-sea.js`, `sea-config.json`, `strip-signature.py` : fabrication de `Triviae.exe`
-- `tools/` : fichiers copiés dans les paquets
-  - `commun/` : `preparer-application.mjs`, `AJOUTER-UNE-APPLICATION.pdf`
-  - `windows/` : lanceurs `.bat`, `telecharger-node.ps1`, LISEZMOI Windows
-  - `linux/` : `triviae.sh`, `telecharger-node.sh`, LISEZMOI Ubuntu
-- `scripts/` : fabrication
-  - `assemble.sh <sortie> <linux|win> [node]` : assemble le dossier de l'application (hub empaqueté)
-  - `package-win.sh` : `build/dist/Triviae-complet.zip` et `build/dist/Triviae.zip`
-  - `package-linux.sh` : `build/dist/Triviae-ubuntu.tar.gz`
-  - `package-deb.sh` : `build/dist/triviae_<version>_amd64.deb`
-  - `package-all.sh` : tous les paquets
-  - `make-exe.sh` : exécutable de démarrage
-- `build/` : tout ce qui est généré (ignoré par git) — `dist/` (paquets), `cache/` (Node pour Windows), `dist-linux/` (dossier d'essai)
+```bash
+(cd hub && npm install)
+scripts/assemble.sh build/dist-linux linux
+MA_NO_BROWSER=1 MA_DATA=/tmp/ma HUB_PORT=8080 node build/dist-linux/hub/hub.js
+```
 
-## Développer
+| Variable | Rôle |
+| --- | --- |
+| `MA_DATA` | Dossier des données |
+| `HUB_PORT` | Port du hub |
+| `MA_NO_BROWSER=1` | Ne pas ouvrir le navigateur |
 
-    cd hub && npm install
-    scripts/assemble.sh build/dist-linux linux
-    MA_NO_BROWSER=1 MA_DATA=/tmp/ma HUB_PORT=8080 node build/dist-linux/hub/hub.js
+Les applications installées se placent dans `apps/<nom>/` du dossier assemblé. Aucune n’est livrée par défaut.
 
-Variables utiles : `MA_DATA` (dossier des données), `HUB_PORT`, `MA_NO_BROWSER=1`.
-Les applications installées se placent dans `apps/<nom>/` du dossier assemblé (rien n'est livré par défaut).
+### Intégrer une application
 
-## Guide « Ajouter une application »
+| Besoin | Contrat |
+| --- | --- |
+| Déclarer des liens | `links` dans `app.json`, ou `GET /api/links` |
+| Résumé quotidien | `GET /api/digest` renvoie `{title, body}` ou `{}` |
+| Notification immédiate | `POST /hub/notify` (PC local uniquement) |
 
-Source : `tools/commun/guide-ajouter-application.html`. Le PDF livré dans les paquets (`AJOUTER-UNE-APPLICATION.pdf`) s'en génère avec Chromium :
+Les clés, appareils et réglages des notifications sont dans `DATA/notifications.json`.
 
-    NODE_PATH=$(npm root -g) node scripts/make-guide.cjs
+### Structure du dépôt
 
-## Publication sur GitHub
+```text
+hub/
+  src/          serveur : passerelle, supervision, import, pages, synchronisation, HTTPS
+  assets/       icônes
+  watchdog.js   chargé dans chaque application (arrêt avec le hub, alias de modules)
+  launcher-sea.js, sea-config.json, strip-signature.py   fabrication de Triviae.exe
+tools/          fichiers copiés dans les paquets (commun, windows, linux)
+scripts/        fabrication des paquets
+docs/captures/  images de ce README
+build/          fichiers générés, ignorés par git
+```
 
-- `git tag v1.0.0 && git push --tags` : le workflow `.github/workflows/paquets.yml` fabrique `Triviae.zip`, `Triviae-complet.zip` et `Triviae-ubuntu.tar.gz` et les joint à une Release.
-- Les paquets ne sont jamais versionnés dans le dépôt (`build/` et `*.zip` sont ignorés).
-- Aucune licence n'est fournie : à ajouter (fichier `LICENSE`) avant de rendre le dépôt public.
+### Fabriquer les paquets
 
-## Notifications
+| Script | Résultat (dans `build/dist/`) |
+| --- | --- |
+| `package-win.sh` | `Triviae.zip`, `Triviae-complet.zip` |
+| `package-linux.sh` | `Triviae-ubuntu.tar.gz` |
+| `package-deb.sh` | `triviae_<version>_amd64.deb` |
+| `package-all.sh` | Tous les paquets ci-dessus |
 
-Triviae centralise les notifications du téléphone (Web Push) : clés, appareils et réglages dans `DATA/notifications.json`, page téléphone `/notifications`, réglages dans Réglages > Notifications. Une application expose `GET /api/digest` (`{title, body}` ou `{}`) pour son résumé quotidien, ou appelle `POST /hub/notify` (PC local uniquement) pour une notification immédiate.
+`assemble.sh <sortie> <linux|win> [node]` assemble le dossier de l’application et `make-exe.sh` fabrique l’exécutable de démarrage. `Triviae-Setup.exe` est fabriqué par GitHub Actions, car il faut Windows.
+
+Le guide PDF se régénère depuis `tools/commun/guide-ajouter-application.html` (Chromium requis) :
+
+```bash
+NODE_PATH=$(npm root -g) node scripts/make-guide.cjs
+```

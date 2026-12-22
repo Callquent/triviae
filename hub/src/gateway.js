@@ -129,7 +129,7 @@ function toolbarCfg() {
 //    image l'affiche en grand, entière, sur tout l'écran.
 // Il est dans un « shadow DOM » : aucun conflit de style avec l'application.
 function backTab() {
-  return "window.__maCfg=" + JSON.stringify(toolbarCfg()) + ";" + `(function(){if(window.top!==window||window.__maBack)return;window.__maBack=1;var C=window.__maCfg||{pos:"bl",dir:"h",tv:true},host,root,g,tv,box,img,on=false,de=document.documentElement,canFs=C.tv&&!!(de.requestFullscreen||de.webkitRequestFullscreen);
+  return "window.__maCfg=" + JSON.stringify(toolbarCfg()) + ";" + `(function(){if(window.top!==window||window.__maBack)return;window.__maBack=1;var C=window.__maCfg||{pos:"bl",dir:"h",tv:true},zb,zi=0,host,root,g,tv,box,img,on=false,de=document.documentElement,canFs=C.tv&&!!(de.requestFullscreen||de.webkitRequestFullscreen);
 function fs(){return document.fullscreenElement||document.webkitFullscreenElement}
 var V=C.pos.charAt(0),Hh=C.pos.charAt(1);
 var CSS='.g{position:fixed;display:flex;gap:8px;touch-action:manipulation;-webkit-user-select:none;user-select:none;'+(V==="t"?'top:calc(12px + env(safe-area-inset-top,0px));':'bottom:calc(12px + env(safe-area-inset-bottom,0px));')
@@ -139,22 +139,36 @@ var CSS='.g{position:fixed;display:flex;gap:8px;touch-action:manipulation;-webki
 +(Hh==="r"?'.i{flex-direction:row-reverse}':'')
 +'.i:hover,.i:focus-visible,.g.hint .i{max-width:220px;opacity:1}.i:focus-visible{outline:2px solid #fff;outline-offset:-4px}.t.tvon{background:#b4560e;opacity:.85}'
 +'svg{width:18px;height:18px;flex:none;fill:#fff}.i span{opacity:0;transition:opacity .15s}.i:hover span,.i:focus-visible span,.g.hint span{opacity:1}'
++'.z{max-width:none;opacity:.85;background:#b4560e}.z[hidden]{display:none}.z b{font:700 13px/1 system-ui,sans-serif;white-space:nowrap}'
 +'.v{position:fixed;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:1}.v.s{display:flex}.v img{width:100vw;height:100vh;object-fit:contain}@media (prefers-reduced-motion:reduce){.i,span{transition:none}}@media print{.g{display:none}}';
 var TVI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6l1.5 2H8.5L10 18H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v9h16V7z"/></svg>';
 var TVX='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.3 3.9 12 10.6l6.7-6.7 1.4 1.4-6.7 6.7 6.7 6.7-1.4 1.4-6.7-6.7-6.7 6.7-1.4-1.4 6.7-6.7-6.7-6.7z"/></svg>';
 function mk(){if(host&&host.isConnected&&host.ownerDocument===document)return;if(!document.documentElement)return;
 host=document.createElement("div");host.setAttribute("data-ma-back","");host.style.cssText="all:initial;position:fixed;left:0;top:0;width:0;height:0;z-index:2147483000";
 root=host.attachShadow({mode:"open"});
-root.innerHTML='<style>'+CSS+'</style><div class="g"><a class="i b" draggable="false" href="/" aria-label="Retour à Triviae" title="Retour à Triviae"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2.2"/><rect x="13" y="3" width="8" height="8" rx="2.2"/><rect x="3" y="13" width="8" height="8" rx="2.2"/><rect x="13" y="13" width="8" height="8" rx="2.2"/></svg><span>Triviae</span></a>'+(canFs?'<button type="button" class="i t" aria-label="Mode TV : plein écran en paysage" title="Mode TV (plein écran, paysage)">'+TVI+'<span>Mode TV</span></button>':'')+'</div><div class="v"><img alt=""></div>';
-g=root.querySelector(".g");tv=root.querySelector(".t");box=root.querySelector(".v");img=box.querySelector("img");
+root.innerHTML='<style>'+CSS+'</style><div class="g"><a class="i b" draggable="false" href="/" aria-label="Retour à Triviae" title="Retour à Triviae"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2.2"/><rect x="13" y="3" width="8" height="8" rx="2.2"/><rect x="3" y="13" width="8" height="8" rx="2.2"/><rect x="13" y="13" width="8" height="8" rx="2.2"/></svg><span>Triviae</span></a>'+(canFs?'<button type="button" class="i t" aria-label="Mode TV : plein écran en paysage" title="Mode TV (plein écran, paysage)">'+TVI+'<span>Mode TV</span></button><button type="button" class="i z" hidden aria-label="Taille de l\u2019affichage" title="Taille de l\u2019affichage (plus large = plus de contenu \u00e0 l\u2019\u00e9cran)"><b></b></button>':'')+'</div><div class="v"><img alt=""></div>';
+g=root.querySelector(".g");tv=root.querySelector(".t");zb=root.querySelector(".z");box=root.querySelector(".v");img=box.querySelector("img");
 try{if(!sessionStorage.getItem("ma-back-hint")){sessionStorage.setItem("ma-back-hint","1");g.classList.add("hint");setTimeout(function(){g.classList.remove("hint")},2600)}}catch(e){}
 if(tv)tv.addEventListener("click",toggle);
+if(zb)zb.addEventListener("click",function(){zi=(zi+1)%ZW.length;try{localStorage.setItem("ma-tvw",String(zi))}catch(e){}applyW()});
 box.addEventListener("click",function(){box.classList.remove("s")});
 if(on)setTv(true);
 document.documentElement.appendChild(host)}
+var ZW=[0,1024,1280,1600,1920];
+var zst,vm,vm0,zt;
+function clearW(){de.style.zoom="";if(zst&&zst.parentNode)zst.parentNode.removeChild(zst);zst=null;if(host)host.style.zoom="";if(vm){if(vm0===null)vm.setAttribute("content","width=device-width,initial-scale=1");else vm.setAttribute("content",vm0)}clearTimeout(zt)}
+function zoomW(w0,W){var f=w0/W;if(!(f>0&&f<1))return;de.style.zoom=String(f);if(host)host.style.zoom=String(1/f);
+zst=document.createElement("style");zst.textContent="body{min-height:calc(100vh / "+f+") !important}";document.head.appendChild(zst)}
+function applyW(){if(!zb)return;zb.hidden=!on;zb.querySelector("b").textContent="Taille : "+(zi?ZW[zi]+" px":"auto");
+clearW();if(!on||!zi)return;
+var W=ZW[zi],w0=Math.min(innerWidth,screen.width||innerWidth);
+if(!vm){vm=document.querySelector("meta[name=viewport]");if(!vm){vm=document.createElement("meta");vm.name="viewport";document.head.appendChild(vm);vm0=null}else vm0=vm.getAttribute("content")}
+vm.setAttribute("content","width="+W+",initial-scale=1");
+zt=setTimeout(function(){if(!on)return;if(Math.abs(innerWidth-W)<W*.1)return;/* le navigateur a gardé sa largeur : zoom CSS */
+if(vm){vm.setAttribute("content",vm0===null?"width=device-width,initial-scale=1":vm0)}zoomW(w0,W)},350)}
 function lock(){try{var o=screen.orientation;if(o&&o.lock)o.lock("landscape").catch(function(){})}catch(e){}}
 function unlock(){try{var o=screen.orientation;if(o&&o.unlock)o.unlock()}catch(e){}}
-function setTv(v){on=v;if(!tv)return;tv.classList.toggle("tvon",v);tv.innerHTML=(v?TVX:TVI)+"<span>"+(v?"Quitter le mode TV":"Mode TV")+"</span>";tv.title=v?"Quitter le mode TV":"Mode TV (plein écran, paysage)";if(!v)box.classList.remove("s")}
+function setTv(v){on=v;if(!tv)return;try{zi=Math.min(ZW.length-1,Math.max(0,+localStorage.getItem("ma-tvw")||0))}catch(e){}applyW();tv.classList.toggle("tvon",v);tv.innerHTML=(v?TVX:TVI)+"<span>"+(v?"Quitter le mode TV":"Mode TV")+"</span>";tv.title=v?"Quitter le mode TV":"Mode TV (plein écran, paysage)";if(!v)box.classList.remove("s")}
 function toggle(){if(on){exit();return}
 var r=(de.requestFullscreen||de.webkitRequestFullscreen).call(de);
 var go=function(){setTv(true);lock()};
